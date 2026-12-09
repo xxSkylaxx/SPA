@@ -1,0 +1,212 @@
+/**
+ * SPA 設計系統 — Design Tokens
+ * 對應 design-system/spa/MASTER.md v1.0
+ *
+ * 用法（Tailwind CSS v4）：
+ *   在 src/index.css 的 `@import "tailwindcss";` 之後加入
+ *   @import "../design-system/spa/tokens.css";
+ *
+ * 字型於 index.html 以 <link> 載入：
+ *   IBM Plex Sans TC 400/500/600/700 + IBM Plex Mono 500/600
+ *
+ * 主題策略：預設跟隨系統偏好；在 <html> 加上 `.dark` 或 `.light`
+ * 可手動覆寫（未來接主題切換器時使用）。
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---- 明色主題（預設） ---- */
+:root {
+  --ds-bg: #f8fafc;
+  --ds-surface: #ffffff;
+  --ds-surface-raised: #ffffff;
+
+  --ds-fg: #0f172a;
+  --ds-fg-muted: #475569;
+  --ds-fg-subtle: #64748b;
+
+  --ds-border: #e2e8f0;
+  --ds-border-strong: #cbd5e1;
+
+  --ds-primary: #1e40af;
+  --ds-primary-hover: #1d4ed8;
+  --ds-on-primary: #ffffff;
+
+  --ds-income: #047857;
+  --ds-expense: #b91c1c;
+  --ds-warning: #b45309;
+  --ds-danger: #b91c1c;
+
+  --ds-focus: #1e40af;
+  --ds-scrim: rgb(15 23 42 / 0.48);
+
+  --ds-shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06);
+  --ds-shadow-md: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.1);
+
+  color-scheme: light;
+}
+
+/* ---- 暗色主題 ---- */
+
+/* 跟隨系統偏好（未手動指定 .light 時） */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --ds-bg: #0f172a;
+    --ds-surface: #192134;
+    --ds-surface-raised: #1e293b;
+
+    --ds-fg: #f1f5f9;
+    --ds-fg-muted: #94a3b8;
+    --ds-fg-subtle: #7c8aa0;
+
+    --ds-border: rgb(255 255 255 / 0.08);
+    --ds-border-strong: rgb(255 255 255 / 0.16);
+
+    --ds-primary: #60a5fa;
+    --ds-primary-hover: #93c5fd;
+    --ds-on-primary: #0b1220;
+
+    --ds-income: #34d399;
+    --ds-expense: #f87171;
+    --ds-warning: #fbbf24;
+    --ds-danger: #f87171;
+
+    --ds-focus: #93c5fd;
+    --ds-scrim: rgb(15 23 42 / 0.64);
+
+    --ds-shadow-sm: 0 0 0 1px rgb(255 255 255 / 0.06);
+    --ds-shadow-md: 0 0 0 1px rgb(255 255 255 / 0.1);
+
+    color-scheme: dark;
+  }
+}
+
+/* 手動強制暗色（優先於系統偏好） */
+.dark {
+  --ds-bg: #0f172a;
+  --ds-surface: #192134;
+  --ds-surface-raised: #1e293b;
+
+  --ds-fg: #f1f5f9;
+  --ds-fg-muted: #94a3b8;
+  --ds-fg-subtle: #7c8aa0;
+
+  --ds-border: rgb(255 255 255 / 0.08);
+  --ds-border-strong: rgb(255 255 255 / 0.16);
+
+  --ds-primary: #60a5fa;
+  --ds-primary-hover: #93c5fd;
+  --ds-on-primary: #0b1220;
+
+  --ds-income: #34d399;
+  --ds-expense: #f87171;
+  --ds-warning: #fbbf24;
+  --ds-danger: #f87171;
+
+  --ds-focus: #93c5fd;
+  --ds-scrim: rgb(15 23 42 / 0.64);
+
+  --ds-shadow-sm: 0 0 0 1px rgb(255 255 255 / 0.06);
+  --ds-shadow-md: 0 0 0 1px rgb(255 255 255 / 0.1);
+
+  color-scheme: dark;
+}
+
+/* 手動強制明色：token 已在 :root，只需固定 color-scheme */
+.light {
+  color-scheme: light;
+}
+
+/* ---- 對應到 Tailwind utilities ---- */
+@theme inline {
+  --font-sans: "IBM Plex Sans TC", "Noto Sans TC", ui-sans-serif, system-ui,
+    "Microsoft JhengHei", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --color-bg: var(--ds-bg);
+  --color-surface: var(--ds-surface);
+  --color-surface-raised: var(--ds-surface-raised);
+
+  --color-fg: var(--ds-fg);
+  --color-fg-muted: var(--ds-fg-muted);
+  --color-fg-subtle: var(--ds-fg-subtle);
+
+  --color-border: var(--ds-border);
+  --color-border-strong: var(--ds-border-strong);
+
+  --color-primary: var(--ds-primary);
+  --color-primary-hover: var(--ds-primary-hover);
+  --color-on-primary: var(--ds-on-primary);
+
+  --color-income: var(--ds-income);
+  --color-expense: var(--ds-expense);
+  --color-warning: var(--ds-warning);
+  --color-danger: var(--ds-danger);
+  --color-focus: var(--ds-focus);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  /* 密集儀表板字階（11–34px） */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.125rem;
+  --text-3xl: 2.125rem;
+  --text-3xl--line-height: 2.5rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--ds-bg);
+    color: var(--ds-fg);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  /* 中文不加 tracking-tight；金額與英文標籤才使用 */
+  :focus-visible {
+    outline: 2px solid var(--ds-focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--ds-primary);
+    color: var(--ds-on-primary);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* 金額、百分比、日期：等寬數字，避免欄位跳動 */
+@utility ds-amount {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
