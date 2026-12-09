@@ -1,17 +1,14 @@
-# Activate the project-local portable Node.js for the current PowerShell session.
-# Usage: from D:\SPA run  . .\use-node.ps1   (the leading dot is required)
-# Then use: node --version / npm --version / npm install ...
+﻿# 啟用專案內的 portable Node.js，只在目前的 PowerShell 工作階段生效。
+# 用法：在 D:\SPA 執行  . .\use-node.ps1   （前面的點不可省略）
+# 之後可用：node --version / npm --version / npm install ...
+
+. (Join-Path $PSScriptRoot 'scripts\use-portable.ps1')
 
 $nodeBin = Join-Path -Path $PSScriptRoot -ChildPath 'nodejs'
 
-if (-not (Test-Path (Join-Path $nodeBin 'node.exe'))) {
-    throw "Node.js not found at $nodeBin"
-}
-
-if (-not ($env:PATH -split ';' -contains $nodeBin)) {
-    $env:PATH = "$nodeBin;$env:PATH"
-}
-
-Write-Host "Project Node.js activated: $nodeBin"
-& (Join-Path $nodeBin 'node.exe') --version
-& (Join-Path $nodeBin 'npm.cmd') --version
+Enable-PortableTool `
+    -ToolName 'Node.js' `
+    -ToolDirectory $nodeBin `
+    -PrimaryExecutable 'node.exe' `
+    -PathEntries @($nodeBin) `
+    -OptionalExecutables @((Join-Path $nodeBin 'npm.cmd'))

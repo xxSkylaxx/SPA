@@ -10,7 +10,7 @@ from pathlib import Path
 from math import log
 from collections import defaultdict
 
-# ============ CONFIGURATION ============
+# ============ 配置==============
 DATA_DIR = Path(__file__).parent.parent / "data"
 MAX_RESULTS = 3
 
@@ -40,7 +40,7 @@ CSV_CONFIG = {
 AVAILABLE_DOMAINS = list(CSV_CONFIG.keys())
 
 
-# ============ BM25 IMPLEMENTATION ============
+# ============ BM25 實作 ============
 class BM25:
     """BM25 ranking algorithm for text search"""
 
@@ -103,7 +103,7 @@ class BM25:
         return sorted(scores, key=lambda x: x[1], reverse=True)
 
 
-# ============ SEARCH FUNCTIONS ============
+# ============ 搜尋功能==============
 def _load_csv(filepath):
     """Load CSV and return list of dicts"""
     with open(filepath, 'r', encoding='utf-8') as f:
@@ -117,15 +117,15 @@ def _search_csv(filepath, search_cols, output_cols, query, max_results):
 
     data = _load_csv(filepath)
 
-    # Build documents from search columns
+    # 從搜尋列建立文檔
     documents = [" ".join(str(row.get(col, "")) for col in search_cols) for row in data]
 
-    # BM25 search
+    # BM25 搜尋
     bm25 = BM25()
     bm25.fit(documents)
     ranked = bm25.score(query)
 
-    # Get top results with score > 0
+    # 獲得得分 > 0 的最佳結果
     results = []
     for idx, score in ranked[:max_results]:
         if score > 0:
@@ -189,9 +189,9 @@ def search_all(query, max_results=2):
     return all_results
 
 
-# ============ CONTEXTUAL SEARCH (Premium Slide System) ============
+# ============ 上下文搜尋（進階幻燈片系統）============
 
-# New CSV configurations for decision system
+# 決策系統的新 CSV 配置
 DECISION_CSV_CONFIG = {
     "layout-logic": {
         "file": "slide-layout-logic.csv",
@@ -236,7 +236,7 @@ def get_layout_for_goal(goal, previous_emotion=None):
 
     result = dict(row) if row else {}
 
-    # Apply pattern-breaking logic
+    # 應用打破模式的邏輯
     if result.get("break_pattern") == "true" and previous_emotion:
         result["_pattern_break"] = True
         result["_contrast_with"] = previous_emotion
@@ -256,7 +256,7 @@ def get_typography_for_slide(slide_type, has_metrics=False, has_quote=False):
     if has_quote:
         return typography.get("quote-block", {})
 
-    # Map slide types to typography
+    # 將投影片類型對應到版式
     type_map = {
         "hero": "hero-statement",
         "hook": "hero-statement",
@@ -327,16 +327,16 @@ def calculate_pattern_break(slide_index, total_slides, previous_emotion=None):
     Determine if this slide should break the visual pattern.
     Used for emotional contrast (Duarte Sparkline technique).
     """
-    # Pattern breaks at strategic positions
+    # 戰略位置上的模式突破
     if total_slides < 5:
         return False
 
-    # Break at 1/3 and 2/3 points
+    # 在 1/3 和 2/3 點中斷
     third = total_slides // 3
     if slide_index in [third, third * 2]:
         return True
 
-    # Break when switching between frustration and hope
+    # 在沮喪和希望之間切換時休息
     contrasting_emotions = {
         "frustration": ["hope", "relief"],
         "hope": ["frustration", "fear"],
@@ -362,10 +362,10 @@ def search_with_context(query, slide_position=1, total_slides=9, previous_emotio
     Returns:
         Search results enriched with contextual recommendations
     """
-    # Get base results from existing BM25 search
+    # 從現有 BM25 搜尋中取得基本結果
     base_results = search_all(query, max_results=2)
 
-    # Detect likely slide goal from query
+    # 從查詢中偵測可能的投影片目標
     goal = detect_domain(query.lower())
     if "problem" in query.lower():
         goal = "problem"
@@ -378,7 +378,7 @@ def search_with_context(query, slide_position=1, total_slides=9, previous_emotio
     elif "traction" in query.lower() or "metric" in query.lower():
         goal = "traction"
 
-    # Enrich with contextual recommendations
+    # 豐富上下文建議
     context = {
         "slide_position": slide_position,
         "total_slides": total_slides,
@@ -386,7 +386,7 @@ def search_with_context(query, slide_position=1, total_slides=9, previous_emotio
         "inferred_goal": goal,
     }
 
-    # Get layout recommendation
+    # 取得佈局推薦
     layout = get_layout_for_goal(goal, previous_emotion)
     if layout:
         context["recommended_layout"] = layout.get("layout_pattern")
@@ -394,7 +394,7 @@ def search_with_context(query, slide_position=1, total_slides=9, previous_emotio
         context["visual_weight"] = layout.get("visual_weight")
         context["use_background_image"] = layout.get("use_bg_image") == "true"
 
-    # Get typography recommendation
+    # 取得排版建議
     typography = get_typography_for_slide(goal)
     if typography:
         context["typography"] = {
@@ -403,7 +403,7 @@ def search_with_context(query, slide_position=1, total_slides=9, previous_emotio
             "weight_contrast": typography.get("weight_contrast"),
         }
 
-    # Get color treatment
+    # 進行色彩處理
     emotion = layout.get("emotion", "clarity") if layout else "clarity"
     color = get_color_for_emotion(emotion)
     if color:
@@ -414,7 +414,7 @@ def search_with_context(query, slide_position=1, total_slides=9, previous_emotio
             "card_style": color.get("card_style"),
         }
 
-    # Calculate pattern breaking
+    # 計算模式破壞
     context["should_break_pattern"] = calculate_pattern_break(
         slide_position, total_slides, previous_emotion
     )
@@ -422,7 +422,7 @@ def search_with_context(query, slide_position=1, total_slides=9, previous_emotio
         slide_position, total_slides, emotion
     )
 
-    # Get background config if needed
+    # 如果需要，請取得後臺配置
     if context.get("use_background_image"):
         bg_config = get_background_config(goal)
         if bg_config:
@@ -432,7 +432,7 @@ def search_with_context(query, slide_position=1, total_slides=9, previous_emotio
                 "search_keywords": bg_config.get("search_keywords"),
             }
 
-    # Suggested animation classes
+    # 推薦的動畫課程
     animation_map = {
         "hook": "animate-fade-up",
         "problem": "animate-fade-up",

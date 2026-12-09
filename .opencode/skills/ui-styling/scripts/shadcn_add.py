@@ -76,7 +76,7 @@ class ShadcnInstaller:
                         return version.lstrip("^~>=<").split()[0]
             except (json.JSONDecodeError, KeyError):
                 pass
-        return "2.3.0"  # pinned fallback; update when newer stable release is needed
+        return "2.3.0"  # 固定版本的後備值；需要較新的穩定版時再更新
 
     def add_components(
         self, components: List[str], overwrite: bool = False
@@ -100,7 +100,7 @@ class ShadcnInstaller:
                 "shadcn not initialized. Run 'npx shadcn@latest init' first",
             )
 
-        # Check which components already exist
+        # 檢查哪些元件已存在
         installed = self.get_installed_components()
         already_installed = [c for c in components if c in installed]
 
@@ -111,7 +111,7 @@ class ShadcnInstaller:
                 "Use --overwrite to reinstall",
             )
 
-        # Build command
+        # 建立指令
         shadcn_version = self._get_shadcn_version()
         cmd = ["npx", f"shadcn@{shadcn_version}", "add"] + components
 
@@ -121,7 +121,7 @@ class ShadcnInstaller:
         if self.dry_run:
             return True, f"Would run: {' '.join(cmd)}"
 
-        # Execute command
+        # 執行指令
         try:
             result = subprocess.run(
                 cmd,
@@ -214,22 +214,22 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Add single component
+  # 新增單一組件
   python shadcn_add.py button
 
-  # Add multiple components
+  # 新增多個組件
   python shadcn_add.py button card dialog
 
-  # Add all components
+  # 新增所有組件
   python shadcn_add.py --all
 
-  # Overwrite existing components
+  # 覆蓋現有組件
   python shadcn_add.py button --overwrite
 
-  # Dry run (show what would be done)
+  # 試運行（顯示要做什麼）
   python shadcn_add.py button card --dry-run
 
-  # List installed components
+  # 列出已安裝的組件
   python shadcn_add.py --list
         """,
     )
@@ -272,25 +272,25 @@ Examples:
 
     args = parser.parse_args()
 
-    # Initialize installer
+    # 初始化安裝器
     installer = ShadcnInstaller(
         project_root=args.project_root,
         dry_run=args.dry_run,
     )
 
-    # Handle list command
+    # 處理 list 指令
     if args.list:
         success, message = installer.list_installed()
         print(message)
         sys.exit(0 if success else 1)
 
-    # Handle add all command
+    # 處理 add all 指令
     if args.all:
         success, message = installer.add_all_components(overwrite=args.overwrite)
         print(message)
         sys.exit(0 if success else 1)
 
-    # Handle add specific components
+    # 處理加入指定元件
     if not args.components:
         parser.print_help()
         sys.exit(1)

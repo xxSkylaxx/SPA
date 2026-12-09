@@ -9,7 +9,7 @@ import json
 import sys
 from pathlib import Path
 
-# Add parent directory for imports
+# 新增導入的父目錄
 sys.path.insert(0, str(Path(__file__).parent))
 from core import search, search_all, get_cip_brief, CSV_CONFIG
 
@@ -68,19 +68,19 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Search deliverables
+  # 搜尋可交付成果
   python search.py "business card"
 
-  # Search specific domain
+  # 搜尋特定網域
   python search.py "luxury elegant" --domain style
 
-  # Generate CIP brief
+  # 產生 CIP 簡介
   python search.py "tech startup" --cip-brief -b "TechFlow"
 
-  # Search all domains
+  # 搜尋所有網域
   python search.py "corporate professional" --all
 
-  # JSON output
+  # JSON輸出
   python search.py "vehicle branding" --json
         """
     )

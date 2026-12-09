@@ -1,24 +1,15 @@
-# Activate the project-local portable Python for the current PowerShell session.
-# Usage: from D:\SPA run  . .\use-python.ps1   (the leading dot is required)
-# Then use: python --version / pip --version / pip install ...
+﻿# 啟用專案內的 portable Python，只在目前的 PowerShell 工作階段生效。
+# 用法：在 D:\SPA 執行  . .\use-python.ps1   （前面的點不可省略）
+# 之後可用：python --version / pip --version / pip install ...
+
+. (Join-Path $PSScriptRoot 'scripts\use-portable.ps1')
 
 $pythonBin = Join-Path -Path $PSScriptRoot -ChildPath 'python'
 $pythonScripts = Join-Path -Path $pythonBin -ChildPath 'Scripts'
 
-if (-not (Test-Path (Join-Path $pythonBin 'python.exe'))) {
-    throw "Python not found at $pythonBin"
-}
-
-foreach ($path in @($pythonBin, $pythonScripts)) {
-    if (-not ($env:PATH -split ';' -contains $path)) {
-        $env:PATH = "$path;$env:PATH"
-    }
-}
-
-Write-Host "Project Python activated: $pythonBin"
-& (Join-Path $pythonBin 'python.exe') --version
-
-$pip = Join-Path $pythonScripts 'pip.exe'
-if (Test-Path $pip) {
-    & $pip --version
-}
+Enable-PortableTool `
+    -ToolName 'Python' `
+    -ToolDirectory $pythonBin `
+    -PrimaryExecutable 'python.exe' `
+    -PathEntries @($pythonBin, $pythonScripts) `
+    -OptionalExecutables @((Join-Path $pythonScripts 'pip.exe'))

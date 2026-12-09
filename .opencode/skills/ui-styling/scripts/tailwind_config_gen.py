@@ -13,9 +13,9 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-# Valid npm package name pattern: optional @scope/, then package name with
-# optional subpath. Only allows alphanumeric, hyphens, dots, underscores,
-# and forward slashes — no quotes, parens, or semicolons.
+# 有效的 npm 套件名稱樣式：可選的 @scope/，接著是套件名稱與
+# 可選的子路徑。僅允許英數字、連字號、點、底線與斜線——
+# 不含引號、括號或分號。
 _VALID_PLUGIN_NAME = re.compile(r'^(@[a-zA-Z0-9_-]+/)?[a-zA-Z0-9_-]+(/[a-zA-Z0-9_.-]+)*$')
 
 
@@ -101,7 +101,7 @@ class TailwindConfigGenerator:
             name: Color name (e.g., 'brand', 'primary')
             base_color: Base color in oklch format or hex
         """
-        # For simplicity, use CSS variable approach
+        # 為求簡單，採用 CSS 變數做法
         if "colors" not in self.config["theme"]["extend"]:
             self.config["theme"]["extend"]["colors"] = {}
 
@@ -179,10 +179,10 @@ class TailwindConfigGenerator:
         """
         recommendations = []
 
-        # Always recommend animation plugin
+        # 一律推薦動畫外掛
         recommendations.append("tailwindcss-animate")
 
-        # Framework-specific recommendations
+        # 各框架專屬的推薦
         if self.framework == "nextjs":
             recommendations.append("@tailwindcss/typography")
 
@@ -205,7 +205,7 @@ class TailwindConfigGenerator:
 
         config_json = json.dumps(self.config, indent=2)
 
-        # Remove plugin array from JSON (we'll add it with require())
+        # 從 JSON 移除 plugins 陣列（稍後以 require() 加入）
         config_obj = self.config.copy()
         config_obj.pop("plugins", None)
         config_json = json.dumps(config_obj, indent=2)
@@ -260,7 +260,7 @@ module.exports = {{
         """Add indentation to JSON string."""
         indent = "  " * level
         lines = json_str.split("\n")
-        # Skip first and last lines (braces)
+        # 跳過第一行與最後一行（大括號）
         indented = [indent + line for line in lines[1:-1]]
         return "\n".join(indented)
 
@@ -288,11 +288,11 @@ module.exports = {{
         Returns:
             Tuple of (valid, message)
         """
-        # Check content paths exist
+        # 檢查 content 路徑是否存在
         if not self.config["content"]:
             return False, "No content paths specified"
 
-        # Check if extending empty theme
+        # 檢查是否擴充了空的 theme
         if not self.config["theme"]["extend"]:
             return True, "Warning: No theme extensions defined"
 
@@ -306,19 +306,19 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Generate TypeScript config for Next.js
+  # 為 Next.js 產生 TypeScript 配置
   python tailwind_config_gen.py --framework nextjs
 
-  # Generate JavaScript config with custom colors
+  # 使用自訂顏色產生 JavaScript 配置
   python tailwind_config_gen.py --js --colors brand:#3b82f6 accent:#8b5cf6
 
-  # Add custom fonts
+  # 新增自訂字體
   python tailwind_config_gen.py --fonts display:"Playfair Display,serif"
 
-  # Add custom spacing and breakpoints
+  # 新增自訂間距和斷點
   python tailwind_config_gen.py --spacing navbar:4rem --breakpoints 3xl:1920px
 
-  # Add recommended plugins
+  # 新增推薦插件
   python tailwind_config_gen.py --plugins
         """,
     )
@@ -384,14 +384,14 @@ Examples:
 
     args = parser.parse_args()
 
-    # Initialize generator
+    # 初始化產生器
     generator = TailwindConfigGenerator(
         typescript=not args.js,
         framework=args.framework,
         output_path=args.output,
     )
 
-    # Add custom colors
+    # 加入自訂顏色
     if args.colors:
         colors = {}
         for color_spec in args.colors:
@@ -403,7 +403,7 @@ Examples:
                 sys.exit(1)
         generator.add_colors(colors)
 
-    # Add custom fonts
+    # 加入自訂字型
     if args.fonts:
         fonts = {}
         for font_spec in args.fonts:
@@ -415,7 +415,7 @@ Examples:
                 sys.exit(1)
         generator.add_fonts(fonts)
 
-    # Add custom spacing
+    # 加入自訂間距
     if args.spacing:
         spacing = {}
         for spacing_spec in args.spacing:
@@ -427,7 +427,7 @@ Examples:
                 sys.exit(1)
         generator.add_spacing(spacing)
 
-    # Add custom breakpoints
+    # 加入自訂斷點
     if args.breakpoints:
         breakpoints = {}
         for bp_spec in args.breakpoints:
@@ -439,7 +439,7 @@ Examples:
                 sys.exit(1)
         generator.add_breakpoints(breakpoints)
 
-    # Add recommended plugins
+    # 加入推薦外掛
     if args.plugins:
         recommended = generator.recommend_plugins()
         generator.add_plugins(recommended)
@@ -447,7 +447,7 @@ Examples:
         print("\nInstall with:")
         print(f"  npm install -D {' '.join(recommended)}")
 
-    # Validate
+    # 驗證
     valid, message = generator.validate_config()
     if not valid:
         print(f"Validation failed: {message}", file=sys.stderr)
@@ -456,14 +456,14 @@ Examples:
     if message.startswith("Warning"):
         print(message)
 
-    # Validate only mode
+    # 僅驗證模式
     if args.validate_only:
         print("Configuration valid")
         print("\nGenerated config:")
         print(generator.generate_config_string())
         sys.exit(0)
 
-    # Write config
+    # 寫入設定檔
     success, message = generator.write_config()
     print(message)
     sys.exit(0 if success else 1)

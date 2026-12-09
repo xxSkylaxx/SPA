@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 /**
- * Generate CSS variables from design tokens JSON
+ * 從設計令牌JSON產生CSS變數
  *
- * Usage:
- *   node generate-tokens.cjs --config tokens.json -o tokens.css
- *   node generate-tokens.cjs --config tokens.json --format tailwind
+ * 用途：
+ *   node generate-tokens.cjs --config tokens.js on -o tokens.css
+ *   node generate-tokens.cjs --config tokens.js --format 順風
  */
 
 const fs = require('fs');
 const path = require('path');
 
 /**
- * Parse command line arguments
+ * 解析命令列參數
  */
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -46,7 +46,7 @@ Options:
 }
 
 /**
- * Resolve token references like {primitive.color.blue.600}
+ * 解析像 {primitive.color.blue.600} 這樣的令牌引用
  */
 function resolveReference(value, tokens) {
   if (typeof value !== 'string' || !value.startsWith('{')) {
@@ -68,14 +68,14 @@ function resolveReference(value, tokens) {
 }
 
 /**
- * Convert token name to CSS variable name
+ * 將 token 名稱轉換為 CSS 變數名稱
  */
 function toCssVarName(path) {
   return '--' + path.join('-').replace(/\./g, '-');
 }
 
 /**
- * Flatten tokens into CSS variables
+ * 將 token 扁平化為 CSS 變數
  */
 function flattenTokens(obj, tokens, prefix = [], result = {}) {
   for (const [key, value] of Object.entries(obj)) {
@@ -83,12 +83,12 @@ function flattenTokens(obj, tokens, prefix = [], result = {}) {
 
     if (value && typeof value === 'object') {
       if (value.$value !== undefined) {
-        // This is a token
+        // 這是一個令牌
         const cssVar = toCssVarName(currentPath);
         const resolvedValue = resolveReference(value.$value, tokens);
         result[cssVar] = resolvedValue;
       } else {
-        // Recurse into nested object
+        // 遞歸到嵌套對象
         flattenTokens(value, tokens, currentPath, result);
       }
     }
@@ -98,7 +98,7 @@ function flattenTokens(obj, tokens, prefix = [], result = {}) {
 }
 
 /**
- * Generate CSS output
+ * 生成CSS輸出
  */
 function generateCSS(tokens) {
   const primitive = flattenTokens(tokens.primitive || {}, tokens, ['primitive']);
@@ -107,19 +107,19 @@ function generateCSS(tokens) {
   const darkSemantic = flattenTokens(tokens.dark?.semantic || {}, tokens, []);
 
   let css = `/* Design Tokens - Auto-generated */
-/* Do not edit directly - modify tokens.json instead */
+/* 不要直接編輯 - 改為修改 tokens.json */
 
-/* === PRIMITIVES === */
+/* === 原語 === */
 :root {
 ${Object.entries(primitive).map(([k, v]) => `  ${k}: ${v};`).join('\n')}
 }
 
-/* === SEMANTIC === */
+/* === 語意 === */
 :root {
 ${Object.entries(semantic).map(([k, v]) => `  ${k}: ${v};`).join('\n')}
 }
 
-/* === COMPONENTS === */
+/* === 組件 === */
 :root {
 ${Object.entries(component).map(([k, v]) => `  ${k}: ${v};`).join('\n')}
 }
@@ -127,7 +127,7 @@ ${Object.entries(component).map(([k, v]) => `  ${k}: ${v};`).join('\n')}
 
   if (Object.keys(darkSemantic).length > 0) {
     css += `
-/* === DARK MODE === */
+/* === 黑暗模式 === */
 .dark {
 ${Object.entries(darkSemantic).map(([k, v]) => `  ${k}: ${v};`).join('\n')}
 }
@@ -138,12 +138,12 @@ ${Object.entries(darkSemantic).map(([k, v]) => `  ${k}: ${v};`).join('\n')}
 }
 
 /**
- * Generate Tailwind config output
+ * 產生 Tailwind 配置輸出
  */
 function generateTailwind(tokens) {
   const semantic = flattenTokens(tokens.semantic || {}, tokens, []);
 
-  // Extract colors for Tailwind
+  // 提取Tailwind的顏色
   const colors = {};
   for (const [key, value] of Object.entries(semantic)) {
     if (key.includes('color')) {
@@ -153,7 +153,7 @@ function generateTailwind(tokens) {
   }
 
   return `// Tailwind color config - Auto-generated
-// Add to tailwind.config.ts theme.extend.colors
+// 加入tailwind.config.ts theme.extend.colors
 
 module.exports = {
   colors: ${JSON.stringify(colors, null, 2).replace(/"/g, "'")}
@@ -162,7 +162,7 @@ module.exports = {
 }
 
 /**
- * Main
+ * 主要
  */
 function main() {
   const options = parseArgs();
@@ -172,7 +172,7 @@ function main() {
     process.exit(1);
   }
 
-  // Resolve config path
+  // 解析配置路徑
   const configPath = path.resolve(process.cwd(), options.config);
 
   if (!fs.existsSync(configPath)) {
@@ -180,10 +180,10 @@ function main() {
     process.exit(1);
   }
 
-  // Read and parse tokens
+  // 讀取並解析標記
   const tokens = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
 
-  // Generate output
+  // 產生輸出
   let output;
   if (options.format === 'tailwind') {
     output = generateTailwind(tokens);
@@ -191,7 +191,7 @@ function main() {
     output = generateCSS(tokens);
   }
 
-  // Write output
+  // 寫入輸出
   if (options.output) {
     const outputPath = path.resolve(process.cwd(), options.output);
     fs.mkdirSync(path.dirname(outputPath), { recursive: true });

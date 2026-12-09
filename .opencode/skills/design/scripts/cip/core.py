@@ -10,7 +10,7 @@ from pathlib import Path
 from math import log
 from collections import defaultdict
 
-# ============ CONFIGURATION ============
+# ============ 配置==============
 DATA_DIR = Path(__file__).parent.parent.parent / "data" / "cip"
 MAX_RESULTS = 3
 
@@ -38,7 +38,7 @@ CSV_CONFIG = {
 }
 
 
-# ============ BM25 IMPLEMENTATION ============
+# ============ BM25 實作 ============
 class BM25:
     """BM25 ranking algorithm for text search"""
 
@@ -101,7 +101,7 @@ class BM25:
         return sorted(scores, key=lambda x: x[1], reverse=True)
 
 
-# ============ SEARCH FUNCTIONS ============
+# ============ 搜尋功能==============
 def _load_csv(filepath):
     """Load CSV and return list of dicts"""
     with open(filepath, 'r', encoding='utf-8') as f:
@@ -115,15 +115,15 @@ def _search_csv(filepath, search_cols, output_cols, query, max_results):
 
     data = _load_csv(filepath)
 
-    # Build documents from search columns
+    # 從搜尋列建立文檔
     documents = [" ".join(str(row.get(col, "")) for col in search_cols) for row in data]
 
-    # BM25 search
+    # BM25 搜尋
     bm25 = BM25()
     bm25.fit(documents)
     ranked = bm25.score(query)
 
-    # Get top results with score > 0
+    # 獲得得分 > 0 的最佳結果
     results = []
     for idx, score in ranked[:max_results]:
         if score > 0:
@@ -183,16 +183,16 @@ def search_all(query, max_results=2):
 
 def get_cip_brief(brand_name, industry_query, style_query=None):
     """Generate a comprehensive CIP brief for a brand"""
-    # Search industry
+    # 搜尋行業
     industry_results = search(industry_query, "industry", 1)
     industry = industry_results.get("results", [{}])[0] if industry_results.get("results") else {}
 
-    # Search style (use industry style if not specified)
+    # 搜尋風格（如未指定則使用行業風格）
     style_query = style_query or industry.get("CIP Style", "corporate minimal")
     style_results = search(style_query, "style", 1)
     style = style_results.get("results", [{}])[0] if style_results.get("results") else {}
 
-    # Get recommended deliverables for the industry
+    # 獲取產業推薦的交付成果
     key_deliverables = industry.get("Key Deliverables", "").split()
     deliverable_results = []
     for d in key_deliverables[:5]:

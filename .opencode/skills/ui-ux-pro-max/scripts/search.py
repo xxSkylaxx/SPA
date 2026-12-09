@@ -32,7 +32,7 @@ import io
 from core import CSV_CONFIG, AVAILABLE_STACKS, MAX_RESULTS, UNTRUNCATED_COLS, search, search_stack
 from design_system import generate_design_system
 
-# Force UTF-8 for stdout/stderr to handle emojis on Windows (cp1252 default)
+# 強制 stdout/stderr UTF-8 處理 Windows 上的表情符號（cp1252 預設值）
 if sys.stdout.encoding and sys.stdout.encoding.lower() != 'utf-8':
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 if sys.stderr.encoding and sys.stderr.encoding.lower() != 'utf-8':
@@ -102,23 +102,23 @@ if __name__ == "__main__":
                         metavar="1-20", help="Max results (default: 3)")
     parser.add_argument("--json", action="store_true", help="Output as JSON")
     parser.add_argument("--full", action="store_true", help="Do not truncate long field values in text output")
-    # Design system generation
+    # 設計系統生成
     parser.add_argument("--design-system", "-ds", action="store_true", help="Generate complete design system recommendation")
     parser.add_argument("--project-name", "-p", type=str, default=None, help="Project name for design system output")
     parser.add_argument("--format", "-f", choices=["ascii", "markdown"], default="ascii", help="Output format for design system (ignored if --json)")
-    # Persistence (Master + Overrides pattern)
+    # 持久性（主模式+覆蓋模式）
     parser.add_argument("--persist", action="store_true", help="Save design system to design-system/<project-slug>/MASTER.md (creates hierarchical structure)")
     parser.add_argument("--page", type=str, default=None, help="Create page-specific override file in design-system/<project-slug>/pages/")
     parser.add_argument("--output-dir", "-o", type=str, default=None, help="Output directory for persisted files (default: current directory -- pass this explicitly, pointed at the project root)")
     parser.add_argument("--force", action="store_true", help="Overwrite an existing MASTER.md when persisting (default: skip if it already exists)")
-    # Design dials (1-10), only applied with --design-system
+    # 設計錶盤 (1-10)，僅適用於 --design-system
     parser.add_argument("--variance", type=int, choices=range(1, 11), metavar="1-10", help="DESIGN_VARIANCE dial: 1=centered/minimal, 10=bold/asymmetric (only with --design-system)")
     parser.add_argument("--motion", type=int, choices=range(1, 11), metavar="1-10", help="MOTION_INTENSITY dial: 1=subtle, 10=complex; pulls a matching GSAP snippet from motion.csv (only with --design-system)")
     parser.add_argument("--density", type=int, choices=range(1, 11), metavar="1-10", help="VISUAL_DENSITY dial: 1=spacious, 10=dense/dashboard; overrides the spacing scale (only with --design-system)")
 
     args = parser.parse_args()
 
-    # Design system takes priority
+    # 設計體系優先
     if args.design_system:
         result = generate_design_system(
             args.query,
@@ -155,14 +155,14 @@ if __name__ == "__main__":
                     print(f"📖 Usage: When building a page, check {ds_dir}/pages/[page].md first.")
                     print("   If it exists, its rules override MASTER.md. Otherwise, use MASTER.md.")
                 print("=" * 60)
-    # Stack search
+    # 堆疊搜尋
     elif args.stack:
         result = search_stack(args.query, args.stack, args.max_results)
         if args.json:
             print(json_module.dumps(result, indent=2, ensure_ascii=False))
         else:
             print(format_output(result, full=args.full))
-    # Domain search
+    # 域名搜尋
     else:
         result = search(args.query, args.domain, args.max_results)
         if args.json:

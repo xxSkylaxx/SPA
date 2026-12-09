@@ -38,7 +38,7 @@ from design_system import (  # noqa: E402
 LIGHT_PALETTE = {"Product Type": "SaaS", "Background": "#F8FAFC", "Foreground": "#020617"}
 DARK_PALETTE = {"Product Type": "Fintech/Crypto", "Background": "#0F172A", "Foreground": "#F8FAFC"}
 
-# Verbatim from styles.csv row "Modern Dark (Cinema Mobile)".
+# 來自 styles.csv 行「Modern Dark (Cinema Mobile)」的逐字稿。
 DARK_PRIMARY_STYLE = {
     "Style Category": "Modern Dark (Cinema Mobile)",
     "Light Mode ✓": "✓ Light mode only as exception",
@@ -62,7 +62,7 @@ class TestLuminance(unittest.TestCase):
             self.assertIsNone(_relative_luminance(value))
 
     def test_classifies_backgrounds_from_the_shipped_data(self):
-        # Lightest dark background and darkest light background in colors.csv.
+        # color.csv 中最亮的深色背景和最暗的淺色背景。
         self.assertTrue(_palette_is_dark({"Background": "#1F2937"}))
         self.assertFalse(_palette_is_dark({"Background": "#E8ECF1"}))
 

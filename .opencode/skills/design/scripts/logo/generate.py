@@ -25,7 +25,7 @@ import time
 from pathlib import Path
 from datetime import datetime
 
-# Load environment variables
+# 載入環境變數
 def load_env():
     """Load .env files in priority order"""
     env_paths = [
@@ -55,18 +55,18 @@ except ImportError:
     sys.exit(1)
 
 
-# ============ CONFIGURATION ============
+# ============ 配置==============
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
-# Gemini "Nano Banana" model configurations for image generation
+# 用於影像生成的 Gemini“奈米香蕉”模型配置
 GEMINI_FLASH = "gemini-2.5-flash-image"  # Nano Banana: fast, high-volume, low-latency
 GEMINI_PRO = "gemini-3-pro-image-preview"  # Nano Banana Pro: professional quality, advanced reasoning
 
-# Supported aspect ratios
+# 支援的寬高比
 ASPECT_RATIOS = ["1:1", "16:9", "9:16", "4:3", "3:4"]
 DEFAULT_ASPECT_RATIO = "1:1"  # Square is ideal for logos
 
-# Logo-specific prompt templates
+# 特定徽標的提示模板
 LOGO_PROMPT_TEMPLATE = """Generate a professional logo image: {prompt}
 
 Style requirements:
@@ -147,17 +147,17 @@ def generate_logo(prompt, style=None, industry=None, brand_name=None,
         print("Set it with: export GEMINI_API_KEY='your-key'")
         return None
 
-    # Initialize client
+    # 初始化客戶端
     client = genai.Client(api_key=GEMINI_API_KEY)
 
-    # Enhance the prompt
+    # 增強提示
     full_prompt = enhance_prompt(prompt, style, industry, brand_name)
 
-    # Select model
+    # 選擇型號
     model = GEMINI_PRO if use_pro else GEMINI_FLASH
     model_label = "Nano Banana Pro (gemini-3-pro-image-preview)" if use_pro else "Nano Banana (gemini-2.5-flash-image)"
 
-    # Set aspect ratio (default to 1:1 for logos)
+    # 設定寬高比（標誌預設為 1:1）
     ratio = aspect_ratio if aspect_ratio in ASPECT_RATIOS else DEFAULT_ASPECT_RATIO
 
     print(f"Generating logo with {model_label}...")
@@ -166,7 +166,7 @@ def generate_logo(prompt, style=None, industry=None, brand_name=None,
     print()
 
     try:
-        # Generate image using Gemini with image generation capability
+        # 使用具有影像生成功能的 Gemini 生成影像
         response = client.models.generate_content(
             model=model,
             contents=full_prompt,
@@ -196,7 +196,7 @@ def generate_logo(prompt, style=None, industry=None, brand_name=None,
             )
         )
 
-        # Extract image from response
+        # 從回應中提取圖像
         image_data = None
         for part in response.candidates[0].content.parts:
             if hasattr(part, 'inline_data') and part.inline_data:
@@ -209,13 +209,13 @@ def generate_logo(prompt, style=None, industry=None, brand_name=None,
             print("Try a different prompt or check if the model supports image generation.")
             return None
 
-        # Determine output path
+        # 確定輸出路徑
         if output_path is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             brand_slug = brand_name.lower().replace(" ", "_") if brand_name else "logo"
             output_path = f"{brand_slug}_{timestamp}.png"
 
-        # Save image
+        # 儲存影像
         with open(output_path, "wb") as f:
             f.write(image_data)
 
@@ -230,7 +230,7 @@ def generate_logo(prompt, style=None, industry=None, brand_name=None,
 def generate_batch(prompt, brand_name, count, output_dir, use_pro=False, brand_context=None, aspect_ratio=None):
     """Generate multiple logo variants with different styles"""
 
-    # Select appropriate styles for batch generation
+    # 選擇合適的樣式進行批量生成
     batch_styles = [
         ("minimalist", "Clean, simple geometric shape with minimal details"),
         ("modern", "Sleek gradient with tech-forward aesthetic"),
@@ -243,7 +243,7 @@ def generate_batch(prompt, brand_name, count, output_dir, use_pro=False, brand_c
         ("3d", "Dimensional design with depth and shadows"),
     ]
 
-    # Ensure output directory exists
+    # 確保輸出目錄存在
     os.makedirs(output_dir, exist_ok=True)
 
     results = []
@@ -261,12 +261,12 @@ def generate_batch(prompt, brand_name, count, output_dir, use_pro=False, brand_c
     for i in range(min(count, len(batch_styles))):
         style_key, style_desc = batch_styles[i]
 
-        # Build enhanced prompt with brand context
+        # 利用品牌背景建立增強提示
         enhanced_prompt = f"{prompt}, {style_desc}"
         if brand_context:
             enhanced_prompt = f"{brand_context}, {enhanced_prompt}"
 
-        # Generate filename
+        # 產生檔案名稱
         filename = f"{brand_name.lower().replace(' ', '_')}_{style_key}_{i+1:02d}.png"
         output_path = os.path.join(output_dir, filename)
 
@@ -288,7 +288,7 @@ def generate_batch(prompt, brand_name, count, output_dir, use_pro=False, brand_c
         else:
             print(f"  ✗ Failed: {style_key}\n")
 
-        # Rate limiting between requests
+        # 請求之間的速率限制
         if i < count - 1:
             time.sleep(2)
 
@@ -334,7 +334,7 @@ def main():
 
     prompt = args.prompt or "professional logo"
 
-    # Batch mode
+    # 批次模式
     if args.batch:
         output_dir = args.output_dir or f"./{args.brand.lower().replace(' ', '_')}_logos"
         generate_batch(

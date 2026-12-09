@@ -52,11 +52,11 @@ except ImportError:
     sys.exit(1)
 
 
-# ============ CONFIGURATION ============
+# ============ 配置==============
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 MODEL = "gemini-3.1-pro-preview"
 
-# Icon styles with SVG-specific instructions
+# 具有 SVG 特定說明的圖示樣式
 ICON_STYLES = {
     "outlined": "outlined stroke icons, 2px stroke width, no fill, clean open paths",
     "filled": "solid filled icons, no stroke, flat color fills, bold shapes",
@@ -90,7 +90,7 @@ ICON_CATEGORIES = {
     "map": "pin, location, compass, globe, route, directions, map marker",
 }
 
-# SVG generation prompt template
+# SVG生成提示模板
 SVG_PROMPT_TEMPLATE = """Generate a clean, production-ready SVG icon.
 
 Requirements:
@@ -129,30 +129,30 @@ def extract_svgs(text):
     """Extract SVG code blocks from model response"""
     svgs = []
 
-    # Try ```svg code blocks first
+    # 首先嘗試 ```svg 程式碼區塊
     pattern = r'```svg\s*\n(.*?)```'
     matches = re.findall(pattern, text, re.DOTALL)
     if matches:
         svgs.extend(matches)
 
-    # Fallback: try ```xml code blocks
+    # 後備：嘗試 ``xml 程式碼區塊
     if not svgs:
         pattern = r'```xml\s*\n(.*?)```'
         matches = re.findall(pattern, text, re.DOTALL)
         svgs.extend(matches)
 
-    # Fallback: try bare <svg> tags
+    # 後備：嘗試裸 <svg> 標籤
     if not svgs:
         pattern = r'(<svg[^>]*>.*?</svg>)'
         matches = re.findall(pattern, text, re.DOTALL)
         svgs.extend(matches)
 
-    # Clean up extracted SVGs
+    # 清理提取的 SVG
     cleaned = []
     for svg in svgs:
         svg = svg.strip()
         if not svg.startswith('<svg'):
-            # Try to find <svg> within the extracted text
+            # 嘗試在提取的文本中尋找 <svg>
             match = re.search(r'(<svg[^>]*>.*?</svg>)', svg, re.DOTALL)
             if match:
                 svg = match.group(1)
@@ -166,9 +166,9 @@ def extract_svgs(text):
 def apply_color(svg_code, color):
     """Replace currentColor with specific color if provided"""
     if color:
-        # Replace currentColor with the specified color
+        # 將 currentColor 替換為指定顏色
         svg_code = svg_code.replace('currentColor', color)
-        # If no currentColor was present, add fill/stroke color
+        # 如果不存在 currentColor，則新增填滿/描邊顏色
         if color not in svg_code:
             svg_code = svg_code.replace('<svg', f'<svg color="{color}"', 1)
     return svg_code
@@ -177,10 +177,10 @@ def apply_color(svg_code, color):
 def apply_viewbox_size(svg_code, size):
     """Adjust SVG viewBox to target size"""
     if size:
-        # Update width/height attributes if present
+        # 更新寬度/高度屬性（如果存在）
         svg_code = re.sub(r'width="[^"]*"', f'width="{size}"', svg_code)
         svg_code = re.sub(r'height="[^"]*"', f'height="{size}"', svg_code)
-        # Add width/height if not present
+        # 如果不存在則添加寬度/高度
         if 'width=' not in svg_code:
             svg_code = svg_code.replace('<svg', f'<svg width="{size}" height="{size}"', 1)
     return svg_code
@@ -197,20 +197,20 @@ def generate_icon(prompt, style=None, category=None, name=None,
 
     client = genai.Client(api_key=GEMINI_API_KEY)
 
-    # Build style instructions
+    # 建構風格說明
     style_instructions = ""
     if style and style in ICON_STYLES:
         style_instructions = f"- Style: {ICON_STYLES[style]}"
 
-    # Build color instructions
+    # 建立顏色說明
     color_instructions = "- Use currentColor for all strokes and fills"
     if color:
         color_instructions = f"- Use color: {color} for primary elements, currentColor for secondary"
 
-    # Build size instructions
+    # 建造尺寸說明
     size_instructions = f"- Design for {size}px display size, optimize detail level accordingly"
 
-    # Build final prompt
+    # 建立最終提示
     icon_prompt = prompt
     if category and category in ICON_CATEGORIES:
         icon_prompt = f"{prompt} (category: {ICON_CATEGORIES[category]})"
@@ -241,7 +241,7 @@ def generate_icon(prompt, style=None, category=None, name=None,
             )
         )
 
-        # Extract SVG from response
+        # 從響應中提取 SVG
         response_text = response.text if hasattr(response, 'text') else ""
         if not response_text:
             for part in response.candidates[0].content.parts:
@@ -257,13 +257,13 @@ def generate_icon(prompt, style=None, category=None, name=None,
 
         svg_code = svgs[0]
 
-        # Apply color if specified
+        # 如果指定則套用顏色
         svg_code = apply_color(svg_code, color)
 
-        # Apply size
+        # 適用尺寸
         svg_code = apply_viewbox_size(svg_code, size)
 
-        # Determine output path
+        # 確定輸出路徑
         if output_path is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             slug = name or prompt.split()[0] if prompt else "icon"
@@ -271,7 +271,7 @@ def generate_icon(prompt, style=None, category=None, name=None,
             style_suffix = f"_{style}" if style else ""
             output_path = f"{slug}{style_suffix}_{timestamp}.svg"
 
-        # Save SVG
+        # 保存 SVG
         with open(output_path, "w", encoding="utf-8") as f:
             f.write(svg_code)
 
@@ -294,7 +294,7 @@ def generate_batch(prompt, count, output_dir, style=None, color=None,
     client = genai.Client(api_key=GEMINI_API_KEY)
     os.makedirs(output_dir, exist_ok=True)
 
-    # Build instructions
+    # 建構說明
     style_instructions = ""
     if style and style in ICON_STYLES:
         style_instructions = f"- Style: {ICON_STYLES[style]}"
@@ -446,7 +446,7 @@ def main():
 
     prompt = args.prompt or args.name
 
-    # Multi-size mode
+    # 多尺寸模式
     if args.sizes:
         sizes = [int(s.strip()) for s in args.sizes.split(",")]
         generate_sizes(
@@ -457,7 +457,7 @@ def main():
             output_dir=args.output_dir or "./icons",
             name=args.name
         )
-    # Batch mode
+    # 批次模式
     elif args.batch:
         output_dir = args.output_dir or "./icons"
         generate_batch(
@@ -469,7 +469,7 @@ def main():
             viewbox=args.viewbox,
             name=args.name
         )
-    # Single icon
+    # 單一圖示
     else:
         generate_icon(
             prompt=prompt,

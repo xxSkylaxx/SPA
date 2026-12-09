@@ -2,30 +2,30 @@
 /**
  * extract-colors.cjs
  *
- * Extract dominant colors from an image and compare against brand palette.
- * Uses pure Node.js without external image processing dependencies.
+ * 從圖像中提取主色並與品牌調色板進行比較。
+ * 使用純Node.js，無需外部影像處理依賴。
  *
- * For full color extraction from images, integrate with ai-multimodal skill
- * or use ImageMagick via shell commands.
+ * 為了從影像中提取全色，與人工智慧多模態技術集成
+ * 或透過 shell 命令使用 ImageMagick。
  *
- * Usage:
- *   node extract-colors.cjs <image-path>
- *   node extract-colors.cjs <image-path> --brand-file <path>
- *   node extract-colors.cjs --palette  # Show brand palette from guidelines
+ * 用途：
+ *   node extract-colors.cjs <影像路徑>
+ *   node extract-colors.cjs <影像路徑> --brand-file <路徑>
+ *   node extract-colors.cjs --palette # 顯示指南中的品牌調色盤
  *
- * Integration:
- *   For image color analysis, use: ai-multimodal skill or ImageMagick
- *   magick <image> -colors 10 -depth 8 -format "%c" histogram:info:
+ * 整合：
+ *   對於圖像顏色分析，使用：ai-multimodal Skill 或 ImageMagick
+ *   magick <圖像> -顏色 10 -深度 8 -格式「%c」直方圖：資訊：
  */
 
 const fs = require("fs");
 const path = require("path");
 
-// Default brand guidelines path
+// 預設品牌指南路徑
 const DEFAULT_GUIDELINES_PATH = "docs/brand-guidelines.md";
 
 /**
- * Extract hex colors from markdown content
+ * 從 Markdown 內容中擷取十六進位顏色
  */
 function extractHexColors(text) {
   const hexPattern = /#[0-9A-Fa-f]{6}\b/g;
@@ -33,7 +33,7 @@ function extractHexColors(text) {
 }
 
 /**
- * Parse brand guidelines for color palette
+ * 解析品牌調色盤指南
  */
 function parseBrandColors(guidelinesPath) {
   const resolvedPath = path.isAbsolute(guidelinesPath)
@@ -54,7 +54,7 @@ function parseBrandColors(guidelinesPath) {
     all: [],
   };
 
-  // Extract colors from different sections
+  // 從不同部分提取顏色
   const sections = [
     { name: "primary", regex: /### Primary[\s\S]*?(?=###|##|$)/i },
     { name: "secondary", regex: /### Secondary[\s\S]*?(?=###|##|$)/i },
@@ -71,14 +71,14 @@ function parseBrandColors(guidelinesPath) {
     }
   });
 
-  // Dedupe all
+  // 全部刪除重複數據
   palette.all = [...new Set(palette.all)];
 
   return palette;
 }
 
 /**
- * Convert hex to RGB
+ * 將十六進位轉換為 RGB
  */
 function hexToRgb(hex) {
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
@@ -92,7 +92,7 @@ function hexToRgb(hex) {
 }
 
 /**
- * Convert RGB to hex
+ * 將 RGB 轉換為十六進位
  */
 function rgbToHex(r, g, b) {
   return (
@@ -108,7 +108,7 @@ function rgbToHex(r, g, b) {
 }
 
 /**
- * Calculate color distance (Euclidean in RGB space)
+ * 計算顏色距離（RGB空間中的歐氏距離）
  */
 function colorDistance(color1, color2) {
   const rgb1 = typeof color1 === "string" ? hexToRgb(color1) : color1;
@@ -124,7 +124,7 @@ function colorDistance(color1, color2) {
 }
 
 /**
- * Find nearest brand color
+ * 尋找最接近的品牌顏色
  */
 function findNearestBrandColor(color, brandColors) {
   let nearest = null;
@@ -142,8 +142,8 @@ function findNearestBrandColor(color, brandColors) {
 }
 
 /**
- * Calculate brand compliance percentage
- * Distance threshold: 50 (out of max ~441 for RGB)
+ * 計算品牌合規百分比
+ * 距離閾值：50（RGB 的最大值約為 441）
  */
 function calculateCompliance(extractedColors, brandColors, threshold = 50) {
   if (!extractedColors || extractedColors.length === 0) return 100;
@@ -162,21 +162,21 @@ function calculateCompliance(extractedColors, brandColors, threshold = 50) {
 }
 
 /**
- * Generate ImageMagick command for color extraction
+ * 產生用於顏色提取的 ImageMagick 命令
  */
 function generateImageMagickCommand(imagePath, numColors = 10) {
   return `magick "${imagePath}" -colors ${numColors} -depth 8 -format "%c" histogram:info:`;
 }
 
 /**
- * Parse ImageMagick histogram output to extract colors
+ * 解析 ImageMagick 直方圖輸出以提取顏色
  */
 function parseImageMagickOutput(output) {
   const colors = [];
   const lines = output.trim().split("\n");
 
   lines.forEach((line) => {
-    // Match pattern like: 12345: (255,128,64) #FF8040 srgb(255,128,64)
+    // 匹配模式如：12345: (255,128,64) #FF8040 srgb(255,128,64)
     const hexMatch = line.match(/#([0-9A-Fa-f]{6})/);
     const countMatch = line.match(/^\s*(\d+):/);
 
@@ -188,14 +188,14 @@ function parseImageMagickOutput(output) {
     }
   });
 
-  // Sort by count (most common first)
+  // 按數量排序（最常見的排在第一位）
   colors.sort((a, b) => b.count - a.count);
 
   return colors;
 }
 
 /**
- * Display brand palette
+ * 顯示品牌調色板
  */
 function displayPalette(palette) {
   console.log("\n" + "=".repeat(50));
@@ -228,7 +228,7 @@ function displayPalette(palette) {
 }
 
 /**
- * Main function
+ * 主要功能
  */
 function main() {
   const args = process.argv.slice(2);
@@ -242,7 +242,7 @@ function main() {
     (a) => !a.startsWith("--") && a !== brandFileValue
   );
 
-  // Load brand palette
+  // 加載品牌調色板
   const brandPalette = parseBrandColors(brandFile);
 
   if (!brandPalette) {
@@ -251,7 +251,7 @@ function main() {
     process.exit(1);
   }
 
-  // Show palette mode
+  // 顯示調色板模式
   if (showPalette || !imagePath) {
     if (jsonOutput) {
       console.log(JSON.stringify(brandPalette, null, 2));
@@ -268,7 +268,7 @@ function main() {
     return;
   }
 
-  // Resolve image path
+  // 解析圖片路徑
   const resolvedPath = path.isAbsolute(imagePath)
     ? imagePath
     : path.join(process.cwd(), imagePath);
@@ -278,7 +278,7 @@ function main() {
     process.exit(1);
   }
 
-  // Generate extraction instructions
+  // 產生提取指令
   const result = {
     image: resolvedPath,
     brandPalette: brandPalette,
@@ -315,7 +315,7 @@ function main() {
     result.instructions.forEach((line) => console.log(line));
     console.log("\n" + "=".repeat(60));
 
-    // Show brand palette for reference
+    // 顯示品牌調色板供參考
     console.log("\nBrand Palette Reference:");
     console.log(`  Primary: ${brandPalette.primary.join(", ") || "none"}`);
     console.log(`  Secondary: ${brandPalette.secondary.join(", ") || "none"}`);
@@ -324,7 +324,7 @@ function main() {
   }
 }
 
-// Export functions for use as module
+// 導出函數以用作模組
 module.exports = {
   parseBrandColors,
   hexToRgb,
@@ -335,7 +335,7 @@ module.exports = {
   parseImageMagickOutput,
 };
 
-// Run if called directly
+// 如果直接呼叫則運行
 if (require.main === module) {
   main();
 }

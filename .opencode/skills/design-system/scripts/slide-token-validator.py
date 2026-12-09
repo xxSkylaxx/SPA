@@ -21,7 +21,7 @@ def main():
     """Delegate to unified html-token-validator.py with --type slides."""
     args = sys.argv[1:]
 
-    # If no files specified, default to slides type
+    # 如果未指定文件，則預設為投影片類型
     if not args or all(arg.startswith('-') for arg in args):
         cmd = [sys.executable, str(UNIFIED_VALIDATOR), '--type', 'slides'] + args
     else:

@@ -2,25 +2,25 @@
 /**
  * sync-brand-to-tokens.cjs
  *
- * Syncs brand-guidelines.md colors → design-tokens.json → design-tokens.css
+ * 同步 brand-guidelines.md 顏色 → design-tokens.js 開啟 → design-tokens.css
  *
- * Usage:
- *   node sync-brand-to-tokens.cjs
- *   node sync-brand-to-tokens.cjs --dry-run
+ * 用途：
+ *   nodesync-brand-to-tokens.cjs
+ *   nodesync-brand-to-tokens.cjs--dry-run
  */
 
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-// Paths
+// 路徑
 const BRAND_GUIDELINES = 'docs/brand-guidelines.md';
 const DESIGN_TOKENS_JSON = 'assets/design-tokens.json';
 const DESIGN_TOKENS_CSS = 'assets/design-tokens.css';
 const GENERATE_TOKENS_SCRIPT = '.claude/skills/design-system/scripts/generate-tokens.cjs';
 
 /**
- * Extract color info from brand guidelines markdown
+ * 從品牌指南降價中提取顏色訊息
  */
 function extractColorsFromMarkdown(content) {
   const colors = {
@@ -29,12 +29,12 @@ function extractColorsFromMarkdown(content) {
     accent: { name: 'accent', shades: {} }
   };
 
-  // Match a "| Label | #hex |" markdown table row. Bold around the label
-  // (**Label**) is optional, so this handles both the bundled starter template
-  // ("| Primary Blue | #2563EB |") and bolded variants.
+  // 匹配“|標籤|#hex |”降價錶行。標籤周圍加粗
+  // (**Label**) 是可選的，因此這可以處理捆綁的入門模板
+  // （“| Primary Blue | #2563EB |”）和粗體變體。
   const rowRe = /\|\s*\*{0,2}([^*|]+?)\*{0,2}\s*\|\s*#([A-Fa-f0-9]{6})\b/g;
 
-  // 1) Quick Reference table — hex only, no parenthesized name required.
+  // 1) 快速參考表 — 僅十六進制，不需要括號的名稱。
   const quickRef = {
     primary: /Primary Color\s*\|\s*#([A-Fa-f0-9]{6})/i,
     secondary: /Secondary Color\s*\|\s*#([A-Fa-f0-9]{6})/i,
@@ -45,8 +45,8 @@ function extractColorsFromMarkdown(content) {
     if (m) colors[key].base = `#${m[1]}`;
   }
 
-  // 2) Dedicated "### <Role> Colors" tables — assign base/dark/light by the
-  //    row label keyword.
+  // 2) 專用的「### <Role> Colors」表 — 依顏色指派底色/深色/淺色
+  //    行標籤關鍵字。
   const assignFromSection = (heading, target) => {
     const section = content.match(new RegExp(`### ${heading}[\\s\\S]*?(?=\\n###|$)`, 'i'));
     if (!section) return;
@@ -62,8 +62,8 @@ function extractColorsFromMarkdown(content) {
   assignFromSection('Secondary Colors', colors.secondary);
   assignFromSection('Accent Colors', colors.accent);
 
-  // 3) Fallback: an accent swatch may live in another table (the starter
-  //    lists "Accent Green" under Secondary Colors).
+  // 3）後備：口音樣本可能存在於另一個表中（起始表
+  //    在次要顏色下列出了“強調綠色”）。
   if (!colors.accent.base) {
     for (const m of content.matchAll(rowRe)) {
       if (m[1].trim().toLowerCase().includes('accent')) {
@@ -77,10 +77,10 @@ function extractColorsFromMarkdown(content) {
 }
 
 /**
- * Generate color scale from base color (simple approach)
+ * 從基色生成色階（簡單方法）
  */
 function generateColorScale(baseHex, darkHex, lightHex) {
-  // Use provided shades or generate approximations
+  // 使用提供的色調或產生近似值
   return {
     "50": { "$value": lightHex || adjustBrightness(baseHex, 0.9), "$type": "color" },
     "100": { "$value": lightHex || adjustBrightness(baseHex, 0.8), "$type": "color" },
@@ -96,7 +96,7 @@ function generateColorScale(baseHex, darkHex, lightHex) {
 }
 
 /**
- * Adjust hex color brightness
+ * 調整十六進位顏色亮度
  */
 function adjustBrightness(hex, percent) {
   if (typeof hex !== 'string') return '#000000';
@@ -108,24 +108,24 @@ function adjustBrightness(hex, percent) {
 }
 
 /**
- * Update design tokens JSON
+ * 更新設計令牌JSON
  */
 function updateDesignTokens(tokens, colors) {
-  // Update brand name
+  // 更新品牌名稱
   const brandName = `ClaudeKit Marketing - ${colors.primary.name.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}`;
   tokens.brand = brandName;
 
-  // Update primitive colors with new names
+  // 使用新名稱更新原始顏色
   tokens.primitive = tokens.primitive || {};
   const primitiveColors = tokens.primitive.color || {};
 
-  // Remove old color keys, add new ones
+  // 刪除舊的顏色鍵，新增新的顏色鍵
   delete primitiveColors.coral;
   delete primitiveColors.purple;
   delete primitiveColors.mint;
 
-  // Add new named colors. Skip any role with no base hex rather than crashing
-  // on an unexpected guidelines format.
+  // 新增新的命名顏色。跳過任何沒有基本十六進制的角色而不是崩潰
+  // 關於意想不到的指南格式。
   for (const role of ['primary', 'secondary', 'accent']) {
     const c = colors[role];
     if (!c.base) {
@@ -137,14 +137,14 @@ function updateDesignTokens(tokens, colors) {
 
   tokens.primitive.color = primitiveColors;
 
-  // Update ALL semantic color references
+  // 更新所有語意顏色參考
   if (tokens.semantic?.color) {
     const sem = tokens.semantic.color;
     const p = colors.primary.name;
     const s = colors.secondary.name;
     const a = colors.accent.name;
 
-    // Primary variants
+    // 主要變體
     sem.primary = { "$value": `{primitive.color.${p}.500}`, "$type": "color" };
     sem['primary-hover'] = { "$value": `{primitive.color.${p}.600}`, "$type": "color" };
     sem['primary-active'] = { "$value": `{primitive.color.${p}.700}`, "$type": "color" };
@@ -152,18 +152,18 @@ function updateDesignTokens(tokens, colors) {
     sem['primary-lighter'] = { "$value": `{primitive.color.${p}.100}`, "$type": "color" };
     sem['primary-dark'] = { "$value": `{primitive.color.${p}.600}`, "$type": "color" };
 
-    // Secondary variants
+    // 次要變種
     sem.secondary = { "$value": `{primitive.color.${s}.500}`, "$type": "color" };
     sem['secondary-hover'] = { "$value": `{primitive.color.${s}.600}`, "$type": "color" };
     sem['secondary-light'] = { "$value": `{primitive.color.${s}.300}`, "$type": "color" };
     sem['secondary-dark'] = { "$value": `{primitive.color.${s}.600}`, "$type": "color" };
 
-    // Accent variants
+    // 口音變體
     sem.accent = { "$value": `{primitive.color.${a}.500}`, "$type": "color" };
     sem['accent-hover'] = { "$value": `{primitive.color.${a}.600}`, "$type": "color" };
     sem['accent-light'] = { "$value": `{primitive.color.${a}.300}`, "$type": "color" };
 
-    // Status colors (use accent for success, primary for error/info)
+    // 狀態顏色（使用重音表示成功，主要表示錯誤/訊息）
     sem.success = { "$value": `{primitive.color.${a}.500}`, "$type": "color" };
     sem['success-light'] = { "$value": `{primitive.color.${a}.300}`, "$type": "color" };
     sem.error = { "$value": `{primitive.color.${p}.500}`, "$type": "color" };
@@ -172,7 +172,7 @@ function updateDesignTokens(tokens, colors) {
     sem['info-light'] = { "$value": `{primitive.color.${s}.300}`, "$type": "color" };
   }
 
-  // Update component references (button uses primary color with opacity)
+  // 更新元件引用（按鈕使用不透明的原色）
   if (tokens.component?.button?.secondary && colors.primary.base) {
     const primaryBase = colors.primary.base;
     tokens.component.button.secondary['bg-hover'] = {
@@ -185,14 +185,14 @@ function updateDesignTokens(tokens, colors) {
 }
 
 /**
- * Main
+ * 主要
  */
 function main() {
   const dryRun = process.argv.includes('--dry-run');
 
   console.log('🔄 Syncing brand guidelines → design tokens\n');
 
-  // Read brand guidelines
+  // 閱讀品牌指南
   const guidelinesPath = path.resolve(process.cwd(), BRAND_GUIDELINES);
   if (!fs.existsSync(guidelinesPath)) {
     console.error(`❌ Brand guidelines not found: ${guidelinesPath}`);
@@ -200,21 +200,21 @@ function main() {
   }
   const guidelinesContent = fs.readFileSync(guidelinesPath, 'utf-8');
 
-  // Extract colors
+  // 提取顏色
   const colors = extractColorsFromMarkdown(guidelinesContent);
   console.log('📊 Extracted colors:');
   console.log(`   Primary: ${colors.primary.name} (${colors.primary.base})`);
   console.log(`   Secondary: ${colors.secondary.name} (${colors.secondary.base})`);
   console.log(`   Accent: ${colors.accent.name} (${colors.accent.base})\n`);
 
-  // Read existing tokens
+  // 讀取現有令牌
   const tokensPath = path.resolve(process.cwd(), DESIGN_TOKENS_JSON);
   let tokens = {};
   if (fs.existsSync(tokensPath)) {
     tokens = JSON.parse(fs.readFileSync(tokensPath, 'utf-8'));
   }
 
-  // Update tokens
+  // 更新令牌
   tokens = updateDesignTokens(tokens, colors);
 
   if (dryRun) {
@@ -224,11 +224,11 @@ function main() {
     return;
   }
 
-  // Write updated tokens
+  // 寫入更新的令牌
   fs.writeFileSync(tokensPath, JSON.stringify(tokens, null, 2));
   console.log(`✅ Updated: ${DESIGN_TOKENS_JSON}`);
 
-  // Regenerate CSS
+  // 再生CSS
   const generateScript = path.resolve(process.cwd(), GENERATE_TOKENS_SCRIPT);
   if (fs.existsSync(generateScript)) {
     try {

@@ -28,15 +28,15 @@ def _safe_url(url, default='#'):
         return escape(str(url), quote=True)
     return default
 
-# Paths
+# 路徑
 SCRIPT_DIR = Path(__file__).parent
 DATA_DIR = SCRIPT_DIR.parent / "data"
 TOKENS_CSS = Path(__file__).resolve().parents[4] / "assets" / "design-tokens.css"
 TOKENS_JSON = Path(__file__).resolve().parents[4] / "assets" / "design-tokens.json"
 OUTPUT_DIR = Path(__file__).resolve().parents[4] / "assets" / "designs" / "slides"
 
-# ============ BRAND-COMPLIANT SLIDE TEMPLATE ============
-# ALL values reference CSS variables from design-tokens.css
+# ============ 符合品牌標準的幻燈片範本 ============
+# 所有值都引用 design-tokens.css 中的 CSS 變數
 
 SLIDE_TEMPLATE = '''<!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -76,7 +76,7 @@ SLIDE_TEMPLATE = '''<!DOCTYPE html>
             line-height: var(--primitive-lineHeight-relaxed);
         }}
 
-        /* Slide Container - 16:9 aspect ratio */
+        /* 幻燈片容器 - 16:9 寬高比 */
         .slide-deck {{
             width: 100%;
             max-width: 1920px;
@@ -98,7 +98,7 @@ SLIDE_TEMPLATE = '''<!DOCTYPE html>
             margin-top: var(--primitive-spacing-8);
         }}
 
-        /* Background Variants */
+        /* 背景變體*/
         .slide--surface {{
             background: var(--slide-bg-surface);
         }}
@@ -119,7 +119,7 @@ SLIDE_TEMPLATE = '''<!DOCTYPE html>
             pointer-events: none;
         }}
 
-        /* Typography - MUST use token fonts and sizes */
+        /* 版式 - 必須使用令牌字體和大小 */
         h1, h2, h3, h4, h5, h6 {{
             font-family: var(--typography-font-heading);
             font-weight: var(--primitive-fontWeight-bold);
@@ -151,7 +151,7 @@ SLIDE_TEMPLATE = '''<!DOCTYPE html>
             max-width: 80ch;
         }}
 
-        /* Brand Colors - Primary/Secondary/Accent */
+        /* 品牌顏色 - 主要/次要/強調 */
         .text-primary {{ color: var(--color-primary); }}
         .text-secondary {{ color: var(--color-secondary); }}
         .text-accent {{ color: var(--color-accent); }}
@@ -162,7 +162,7 @@ SLIDE_TEMPLATE = '''<!DOCTYPE html>
         .bg-accent {{ background: var(--color-accent); }}
         .bg-surface {{ background: var(--color-surface); }}
 
-        /* Cards - Using component tokens */
+        /* 卡片 - 使用組件令牌 */
         .card {{
             background: var(--card-bg);
             border: 1px solid var(--card-border);
@@ -176,7 +176,7 @@ SLIDE_TEMPLATE = '''<!DOCTYPE html>
             border-color: var(--card-border-hover);
         }}
 
-        /* Buttons - Using component tokens */
+        /* 按鈕 - 使用組件令牌 */
         .btn {{
             display: inline-flex;
             align-items: center;
@@ -208,7 +208,7 @@ SLIDE_TEMPLATE = '''<!DOCTYPE html>
             border: 2px solid var(--color-primary);
         }}
 
-        /* Layout Utilities */
+        /* 佈局實用程式 */
         .flex {{ display: flex; }}
         .flex-col {{ flex-direction: column; }}
         .items-center {{ align-items: center; }}
@@ -229,7 +229,7 @@ SLIDE_TEMPLATE = '''<!DOCTYPE html>
         .mb-6 {{ margin-bottom: var(--primitive-spacing-6); }}
         .mb-8 {{ margin-bottom: var(--primitive-spacing-8); }}
 
-        /* Metric Cards */
+        /* 公制卡 */
         .metric {{
             text-align: center;
             padding: var(--primitive-spacing-6);
@@ -251,7 +251,7 @@ SLIDE_TEMPLATE = '''<!DOCTYPE html>
             margin-top: var(--primitive-spacing-2);
         }}
 
-        /* Feature List */
+        /* 功能列表*/
         .feature-item {{
             display: flex;
             align-items: flex-start;
@@ -283,7 +283,7 @@ SLIDE_TEMPLATE = '''<!DOCTYPE html>
             font-size: var(--primitive-fontSize-base);
         }}
 
-        /* Testimonial */
+        /* 感言*/
         .testimonial {{
             background: var(--color-surface);
             border-radius: var(--primitive-radius-xl);
@@ -309,7 +309,7 @@ SLIDE_TEMPLATE = '''<!DOCTYPE html>
             color: var(--color-foreground-muted);
         }}
 
-        /* Badge/Tag */
+        /* 徽章/標籤*/
         .badge {{
             display: inline-block;
             padding: var(--primitive-spacing-2) var(--primitive-spacing-4);
@@ -320,7 +320,7 @@ SLIDE_TEMPLATE = '''<!DOCTYPE html>
             font-weight: var(--primitive-fontWeight-medium);
         }}
 
-        /* Chart Container */
+        /* 圖表容器*/
         .chart-container {{
             background: var(--color-surface);
             border-radius: var(--primitive-radius-xl);
@@ -337,7 +337,7 @@ SLIDE_TEMPLATE = '''<!DOCTYPE html>
             margin-bottom: var(--primitive-spacing-4);
         }}
 
-        /* CSS-only Bar Chart */
+        /* CSS-僅限長條圖 */
         .bar-chart {{
             display: flex;
             align-items: flex-end;
@@ -374,7 +374,7 @@ SLIDE_TEMPLATE = '''<!DOCTYPE html>
             font-weight: var(--primitive-fontWeight-semibold);
         }}
 
-        /* Progress Bar */
+        /* 進度條*/
         .progress {{
             height: 12px;
             background: var(--color-surface-elevated);
@@ -388,7 +388,7 @@ SLIDE_TEMPLATE = '''<!DOCTYPE html>
             border-radius: var(--primitive-radius-full);
         }}
 
-        /* Footer */
+        /* 頁尾*/
         .slide-footer {{
             margin-top: auto;
             display: flex;
@@ -400,7 +400,7 @@ SLIDE_TEMPLATE = '''<!DOCTYPE html>
             font-size: var(--primitive-fontSize-sm);
         }}
 
-        /* Glow Effects */
+        /* 發光效果*/
         .glow-coral {{
             box-shadow: var(--primitive-shadow-glow-coral);
         }}
@@ -423,7 +423,7 @@ SLIDE_TEMPLATE = '''<!DOCTYPE html>
 '''
 
 
-# ============ SLIDE GENERATORS ============
+# ============ 幻燈片產生器 ============
 
 def generate_title_slide(data):
     """Title slide with gradient headline"""
@@ -620,7 +620,7 @@ def generate_cta_slide(data):
     '''
 
 
-# Slide type mapping
+# 幻燈片類型映射
 SLIDE_GENERATORS = {
     'title': generate_title_slide,
     'problem': generate_problem_slide,
@@ -645,7 +645,7 @@ def generate_deck(slides_data, title="Pitch Deck"):
         else:
             print(f"Warning: Unknown slide type '{slide_type}'")
 
-    # Calculate relative path to tokens CSS
+    # 計算令牌的相對路徑CSS
     tokens_rel_path = "../../../assets/design-tokens.css"
 
     return SLIDE_TEMPLATE.format(
@@ -664,7 +664,7 @@ def main():
     args = parser.parse_args()
 
     if args.demo:
-        # Demo deck showcasing all slide types
+        # 展示所有投影片類型的簡報平臺
         demo_slides = [
             {
                 'type': 'title',

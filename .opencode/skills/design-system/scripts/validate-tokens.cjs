@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 /**
- * Validate token usage in codebase
- * Finds hardcoded values that should use design tokens
+ * 驗證程式碼庫中的令牌使用情況
+ * 尋找應使用設計標記的硬編碼值
  *
- * Usage:
- *   node validate-tokens.cjs --dir src/
- *   node validate-tokens.cjs --dir src/ --fix
+ * 用途：
+ *   nodevalidate-tokens.cjs--dirsrc/
+ *   nodevalidate-tokens.cjs--dir源/--fix
  */
 
 const fs = require('fs');
 const path = require('path');
 
 /**
- * Parse command line arguments
+ * 解析命令列參數
  */
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -52,7 +52,7 @@ Checks for:
 }
 
 /**
- * Patterns to detect hardcoded values
+ * 偵測硬編碼值的模式
  */
 const patterns = {
   hexColor: {
@@ -78,12 +78,12 @@ const patterns = {
 };
 
 /**
- * File extensions to scan
+ * 要掃描的檔案副檔名
  */
 const extensions = ['.css', '.scss', '.tsx', '.jsx', '.ts', '.js', '.vue', '.svelte'];
 
 /**
- * Files/patterns to skip
+ * 要跳過的檔案/模式
  */
 const skipPatterns = [
   /\.min\.(css|js)$/,
@@ -93,7 +93,7 @@ const skipPatterns = [
 ];
 
 /**
- * Get all files recursively
+ * 遞歸獲取所有文件
  */
 function getFiles(dir, ignore, files = []) {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -117,14 +117,14 @@ function getFiles(dir, ignore, files = []) {
 }
 
 /**
- * Check if file should be skipped
+ * 檢查是否應跳過文件
  */
 function shouldSkip(filePath) {
   return skipPatterns.some(pattern => pattern.test(filePath));
 }
 
 /**
- * Scan file for violations
+ * 掃描文件是否有違規行為
  */
 function scanFile(filePath) {
   const content = fs.readFileSync(filePath, 'utf-8');
@@ -132,7 +132,7 @@ function scanFile(filePath) {
   const violations = [];
 
   lines.forEach((line, index) => {
-    // Skip comments
+    // 跳過評論
     if (line.trim().startsWith('//') || line.trim().startsWith('/*')) {
       return;
     }
@@ -141,7 +141,7 @@ function scanFile(filePath) {
       const matches = line.match(pattern.regex);
       if (matches) {
         matches.forEach(match => {
-          // Skip common exceptions
+          // 跳過常見異常
           if (name === 'hexColor' && ['#000', '#fff', '#FFF', '#000000', '#FFFFFF'].includes(match.toUpperCase())) {
             return; // Skip black/white, often intentional
           }
@@ -165,7 +165,7 @@ function scanFile(filePath) {
 }
 
 /**
- * Format violation report
+ * 違規報告格式
  */
 function formatReport(violations) {
   if (violations.length === 0) {
@@ -174,7 +174,7 @@ function formatReport(violations) {
 
   let report = `⚠️  Found ${violations.length} potential token violations:\n\n`;
 
-  // Group by file
+  // 按文件分組
   const byFile = {};
   violations.forEach(v => {
     if (!byFile[v.file]) byFile[v.file] = [];
@@ -191,7 +191,7 @@ function formatReport(violations) {
     });
   }
 
-  // Summary
+  // 總結
   const byType = {};
   violations.forEach(v => {
     byType[v.type] = (byType[v.type] || 0) + 1;
@@ -206,7 +206,7 @@ function formatReport(violations) {
 }
 
 /**
- * Main
+ * 主要
  */
 function main() {
   const options = parseArgs();
@@ -237,7 +237,7 @@ function main() {
 
   console.log(formatReport(allViolations));
 
-  // Exit with error code if violations found
+  // 如果發現違規，則退出並顯示錯誤代碼
   if (allViolations.length > 0) {
     process.exit(1);
   }

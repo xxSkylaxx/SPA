@@ -32,8 +32,8 @@ from core import (CSV_CONFIG, STACK_CONFIG, STACK_CURRENT_APPLICABILITY,
                   _STACK_COLS, DATA_DIR)
 from reasoning_contract import parse_decision_rules
 
-# REASONING_FILE lives in design_system.py, not core.py -- redeclared here to
-# avoid a circular import (design_system.py imports core.py).
+# REASONING_FILE 位於 design_system.py，而不是 core.py——此處重新聲明為
+# 避免循環導入（design_system.py導入core.py）。
 REASONING_FILE = "ui-reasoning.csv"
 STYLE_STATUSES = {"active", "supplemental", "deprecated"}
 STACK_STATUSES = STYLE_STATUSES | {"unverified"}
@@ -182,10 +182,10 @@ def _check_file(label, filepath, search_cols, output_cols, problems):
         if col not in header_set:
             problems.append(f"[{label}] {filepath.name}: expected column '{col}' not found in header")
 
-    # Only check for duplicates against an actual identifier column ("No" is
-    # the sequential-index convention used across this dataset). The first
-    # CSV column is not reliably a unique key -- e.g. stack files use
-    # "Category", which legitimately repeats across many guideline rows.
+    # 僅根據實際識別符列檢查重複項（“否”是
+    # 此資料集使用的順序索引約定）。第一個
+    # CSV 欄位不是可靠的唯一鍵－例如堆疊檔案使用
+    # “類別”，在許多指導行中合法重複。
     if "No" in header_set:
         seen = {}
         for i, row in enumerate(rows, start=2):  # +1 header, +1 to be 1-indexed

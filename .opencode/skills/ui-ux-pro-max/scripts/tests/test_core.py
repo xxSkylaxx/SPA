@@ -276,12 +276,12 @@ class TestPersistence(unittest.TestCase):
             self.assertTrue(master.exists())
             original_content = master.read_text(encoding="utf-8")
 
-            # Second persist without force must not overwrite.
+            # 第二，不強行堅持一定不能覆蓋。
             result2 = generate_design_system("saas dashboard", "Test Project", persist=True, output_dir=tmp)
             self.assertEqual(result2["persistence"]["status"], "skipped_exists")
             self.assertEqual(master.read_text(encoding="utf-8"), original_content)
 
-            # A new page override may be added without rewriting the existing Master.
+            # 可以新增新的頁面覆蓋而不重寫現有的主頁面。
             page_result = generate_design_system(
                 "checkout form", "Test Project", persist=True, page="Checkout", output_dir=tmp
             )
@@ -291,7 +291,7 @@ class TestPersistence(unittest.TestCase):
             self.assertEqual(page_result["persistence"]["created_files"], [str(page_file)])
             self.assertTrue(page_file.exists())
 
-            # Existing page overrides are protected by the same default no-overwrite rule.
+            # 現有頁面覆蓋受到相同的預設不覆蓋規則的保護。
             page_content = page_file.read_text(encoding="utf-8")
             page_result2 = generate_design_system(
                 "different checkout", "Test Project", persist=True, page="Checkout", output_dir=tmp
@@ -299,7 +299,7 @@ class TestPersistence(unittest.TestCase):
             self.assertEqual(page_result2["persistence"]["status"], "skipped_exists")
             self.assertEqual(page_file.read_text(encoding="utf-8"), page_content)
 
-            # With force=True it must overwrite.
+            # 當force=True時，它必須覆蓋。
             result3 = generate_design_system("ecommerce luxury", "Test Project", persist=True, output_dir=tmp, force=True)
             self.assertEqual(result3["persistence"]["status"], "success")
 
@@ -319,7 +319,7 @@ class TestReasoningMatch(unittest.TestCase):
     def test_unknown_category_falls_back_gracefully(self):
         gen = DesignSystemGenerator()
         rule = gen._find_reasoning_rule("Totally Unknown Category XYZ")
-        # Should not raise; may return {} which _apply_reasoning handles with defaults.
+        # 不應提高；可能會傳回 _apply_reasoning 使用預設值處理的 {}。
         self.assertIsInstance(rule, dict)
 
 

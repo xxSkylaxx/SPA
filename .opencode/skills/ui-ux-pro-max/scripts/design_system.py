@@ -9,7 +9,7 @@ Usage:
     result = generate_design_system("SaaS dashboard", "My Project")
     print(result["text"])
 
-    # With persistence (Master + Overrides pattern)
+    # 堅持不懈（主控+覆蓋模式）
     result = generate_design_system("SaaS dashboard", "My Project", persist=True, output_dir="/path/to/project")
     result["persistence"]  # {"status": "success"|"skipped_exists", "created_files": [...], ...}
     result = generate_design_system("SaaS dashboard", "My Project", persist=True, page="dashboard", output_dir="/path/to/project")
@@ -27,14 +27,14 @@ from pathlib import Path
 from core import search, DATA_DIR
 from reasoning_contract import apply_decision_rules, parse_decision_rules
 
-# Force UTF-8 for stdout/stderr to handle emojis/box-drawing chars on Windows (cp1252 default)
+# 強制 stdout/stderr 使用 UTF-8 在 Windows 上處理表情符號/畫框字元（cp1252 預設值）
 if sys.stdout.encoding and sys.stdout.encoding.lower() != 'utf-8':
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 if sys.stderr.encoding and sys.stderr.encoding.lower() != 'utf-8':
     sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
 
 
-# ============ CONFIGURATION ============
+# ============ 配置==============
 REASONING_FILE = "ui-reasoning.csv"
 
 SEARCH_CONFIG = {
@@ -64,10 +64,10 @@ SEMANTIC_COLOR_ENTRIES = (
     ("Ring", "ring", "--color-ring"),
 )
 
-# ============ DESIGN DIALS (1-10) ============
-# Inspired by taste-skill's DESIGN_VARIANCE / MOTION_INTENSITY / VISUAL_DENSITY
-# knobs: three optional 1-10 sliders that bias the existing query-based search
-# instead of replacing it. Each dial buckets into a low/mid/high tier.
+# ============ 設計錶盤 (1-10) ============
+# 受到味覺技能的 DESIGN_VARIANCE / MOTION_INTENSITY / VISUAL_DENSITY 的啟發
+# 旋鈕：三個可選的 1-10 滑塊，用於偏置現有的基於查詢的搜索
+# 而不是更換它。每個撥號盤分為低/中/高層。
 DIAL_TIERS = {
     "variance": [
         (1, 3, {"label": "Centered / Minimal", "style_keywords": ["Minimalism", "Exaggerated Minimalism", "centered", "symmetric", "grid-based"]}),
@@ -98,31 +98,31 @@ def _resolve_dial(dial_name: str, value) -> dict:
     return None
 
 
-# ============ COLOR MODE RESOLUTION ============
-# Style, palette and anti-patterns are resolved from separate CSVs. Without a
-# shared notion of "which mode did we land on", a dark-primary style can be
-# paired with a light palette and a "don't use dark mode" anti-pattern.
+# ============ 色彩模式解析度 ============
+# 樣式、調色板和反模式是從單獨的 CSV 解析的。沒有一個
+# 「我們採用哪種模式」的共同概念，深色主風格可以是
+# 搭配淺色調色板和“不要使用深色模式”反模式。
 
-# Phrases in styles.csv "Light Mode ✓" / "Dark Mode ✓" that mark a style as
-# dark-first rather than merely dark-capable ("✓ Full" means both work).
+# styles.csv「淺色模式 ✓」/「深色模式 ✓」中的短語將樣式標記為
+# 黑暗優先而不僅僅是黑暗能力（「✓ Full」意味著兩者都有效）。
 _DARK_PRIMARY_MARKERS = (
     "dark mode primary", "dark primary", "dark-only", "dark only",
     "dark preferred", "dark focused", "dark-first", "dark rich",
     "light mode only as exception",
 )
 
-# Query phrases that are an explicit request for a dark theme.
+# 明確請求深色主題的查詢短語。
 _DARK_QUERY_MARKERS = (
     "dark mode", "dark theme", "dark ui", "dark-mode", "darkmode",
     "night mode", "midnight", "oled",
 )
 
-# Anti-pattern clauses that contradict a resolved dark mode.
+# 與已解決的暗模式相矛盾的反模式條款。
 _DARK_ANTI_PATTERN_MARKERS = ("dark mode", "dark modes", "dark theme")
 
-# Relative luminance below which a Background hex counts as a dark surface.
-# #1F2937 (the lightest dark background in colors.csv) sits at ~0.026 and
-# #E8ECF1 (the darkest light background) at ~0.79, so the gap is wide.
+# 相對亮度，低於該亮度的背景六角形將被視為暗表面。
+# #1F2937（colors.csv 中最亮的深色背景）位於 ~0.026 處，
+# #E8ECF1（最暗的淺色背景）約為 0.79，因此差距很大。
 _DARK_BACKGROUND_MAX_LUMINANCE = 0.18
 
 
@@ -254,7 +254,7 @@ def _filter_anti_patterns_for_mode(anti_patterns: str, mode: str) -> str:
     return " + ".join(clause.strip() for clause in kept if clause.strip())
 
 
-# ============ DESIGN SYSTEM GENERATOR ============
+# ============ 設計系統產生器 ============
 class DesignSystemGenerator:
     """Generates design system recommendations from aggregated searches."""
 
@@ -337,9 +337,9 @@ class DesignSystemGenerator:
                     f"{reasoning.get('color_mood', '')} {resolved_query}",
                     domain, config["max_results"])
             elif domain == "landing":
-                # The reasoning pattern is the landing query contract. Mixing the
-                # product prompt into it can push token coverage below the
-                # abstention threshold even when the pattern names an exact row.
+                # 推理模式是登陸查詢合約。混合
+                # 產品提示可以將代幣覆蓋率推至低於
+                # 即使模式指定了確切的行，棄權閾值也是如此。
                 pattern = reasoning.get("pattern", "")
                 landing_query = pattern if pattern.casefold() in self.landing_lookup else (
                     f"{pattern} {resolved_query}"
@@ -413,15 +413,15 @@ class DesignSystemGenerator:
         if not priority_keywords:
             return results[0]
 
-        # Canonical reasoning has authority over lexical candidates. Returning
-        # the resolved row directly prevents a platform variant in BM25 top-3
-        # from displacing the explicit family recommendation.
+        # 規範推理對候選詞彙具有權威性。返回
+        # 解析的行直接阻止 BM25 top-3 中的平臺變體
+        # 避免取代明確的家庭推薦。
         for priority in priority_keywords:
             resolved = self._resolve_style(priority)
             if resolved and resolved.get("Status", "active") != "deprecated":
                 return dict(resolved)
 
-        # Second: score by keyword match in all fields
+        # 第二：根據所有領域的關鍵字配對進行評分
         scored = []
         for result in results:
             result_str = str(result).lower()
@@ -458,38 +458,38 @@ class DesignSystemGenerator:
         motion_info = _resolve_dial("motion", motion)
         density_info = _resolve_dial("density", density)
 
-        # Step 1: First search product to get category
+        # 第一步：先搜尋產品取得類別
         product_result = search(query, "product", 1)
         product_results = product_result.get("results", [])
         category = "General"
         if product_results:
             category = product_results[0].get("Product Type", "General")
 
-        # Step 2: Get reasoning rules for this category
+        # 步驟2：取得該類別的推理規則
         reasoning = self._apply_reasoning(category, query)
         style_priority = reasoning.get("style_priority", [])
 
-        # DESIGN_VARIANCE dial: bias style retrieval/selection toward
-        # centered-minimal (low) or bold-asymmetric (high) keywords.
+        # DESIGN_VARIANCE 錶盤：偏向風格檢索/選擇
+        # 居中最小（低）或粗體不對稱（高）關鍵字。
         effective_style_priority = style_priority
         if variance_info:
             effective_style_priority = variance_info["style_keywords"] + style_priority
 
-        # Step 3: Multi-domain search with style priority hints
+        # 步驟 3：帶有樣式優先權提示的多域搜索
         search_results = self._multi_domain_search(
             query, category, reasoning, effective_style_priority)
         search_results["product"] = product_result  # Reuse product search
 
-        # Step 4: Select best matches from each domain using priority
+        # 步驟 4：使用優先權從每個網域中選擇最佳匹配
         style_results = self._extract_results(search_results.get("style", {}))
         color_results = self._extract_results(search_results.get("color", {}))
         typography_results = self._extract_results(search_results.get("typography", {}))
         landing_results = self._extract_results(search_results.get("landing", {}))
 
         best_style = self._select_best_match(style_results, effective_style_priority)
-        # Resolve the mode from the style + query first, then pick a palette that
-        # agrees with it. Ranking colors independently is what let a dark-primary
-        # style ship with a light background.
+        # 首先從樣式+查詢中解析模式，然後選擇一個調色板
+        # 同意。獨立對顏色進行排名是讓暗原色
+        # 風格船與淺色背景。
         color_mode = reasoning.get("preferred_mode") or _resolve_color_mode(query, best_style)
         best_color = _select_palette_for_mode(color_results, color_mode, category)
         best_typography = typography_results[0] if typography_results else {}
@@ -499,9 +499,9 @@ class DesignSystemGenerator:
             landing_results[0] if landing_results else {},
         )
 
-        # MOTION_INTENSITY dial: pull a matching GSAP skeleton from motion.csv
-        # (domain key is "gsap", not "motion" - PR #296 already owns the "motion"
-        # domain for Emil Kowalski's motion-design principles, motion-principles.csv).
+        # MOTION_INTENSITY dial：從motion.csv中拉出匹配的GSAP骨架
+        # （域密鑰是“gsap”，而不是“motion” - PR #296 已經擁有“motion”
+        # Emil Kowalski 的運動設計原理域，motion-principles.csv）。
         motion_snippet = {}
         if motion_info:
             motion_result = search(f"{query} {motion_info['tier']}", "gsap", 5)
@@ -512,8 +512,8 @@ class DesignSystemGenerator:
             elif motion_matches:
                 motion_snippet = motion_matches[0]
 
-        # Step 5: Build final recommendation
-        # Combine effects from both reasoning and style search
+        # 第 5 步：建立最終推薦
+        # 結合推理和風格搜尋的效果
         style_effects = best_style.get("Effects & Animation", "")
         reasoning_effects = reasoning.get("key_effects", "")
         combined_effects = style_effects if style_effects else reasoning_effects
@@ -558,7 +558,7 @@ class DesignSystemGenerator:
                 "on_destructive": best_color.get("On Destructive", ""),
                 "ring": best_color.get("Ring", ""),
                 "notes": best_color.get("Notes", ""),
-                # Keep legacy keys for backward compat in MASTER.md
+                # 保留舊密鑰以實現向後相容 MASTER.md
                 "cta": best_color.get("Accent", "#F97316"),
                 "text": best_color.get("Foreground", "#1E293B"),
                 "on_cta": best_color.get("On Accent", ""),
@@ -604,7 +604,7 @@ class DesignSystemGenerator:
         }
 
 
-# ============ OUTPUT FORMATTERS ============
+# ============ 輸出格式化器 ============
 BOX_WIDTH = 90  # Wider box for more content
 
 
@@ -667,21 +667,21 @@ def format_ascii_box(design_system: dict) -> str:
             lines.append(current_line)
         return lines
 
-    # Build sections from pattern
+    # 從模式建構部分
     sections = pattern.get("sections", "").split(" > ")
     sections = [s.strip() for s in sections if s.strip()]
 
-    # Build output lines
+    # 建構輸出線
     lines = []
     w = BOX_WIDTH - 1
 
-    # Header with double-line box
+    # 帶有雙行框的標題
     lines.append("╔" + "═" * w + "╗")
     lines.append(ansi_ljust(f"║  TARGET: {project} - RECOMMENDED DESIGN SYSTEM", BOX_WIDTH) + "║")
     lines.append("╚" + "═" * w + "╝")
     lines.append("┌" + "─" * w + "┐")
 
-    # Design Dials section (only if at least one dial was set)
+    # 設計錶盤部分（僅當至少設定了一個錶盤時）
     if any(dials.get(k) is not None for k in ("variance", "motion", "density")):
         lines.append(section_header("DESIGN DIALS", BOX_WIDTH + 1))
         if dials.get("variance") is not None:
@@ -691,7 +691,7 @@ def format_ascii_box(design_system: dict) -> str:
         if dials.get("density") is not None:
             lines.append(f"│  Density:  {dials['density']}/10 — {dials['density_label']}".ljust(BOX_WIDTH) + "│")
 
-    # Pattern section
+    # 圖案部分
     lines.append(section_header("PATTERN", BOX_WIDTH + 1))
     lines.append(f"│  Name: {pattern.get('name', '')}".ljust(BOX_WIDTH) + "│")
     if pattern.get('conversion'):
@@ -702,7 +702,7 @@ def format_ascii_box(design_system: dict) -> str:
     for i, section in enumerate(sections, 1):
         lines.append(f"│       {i}. {section}".ljust(BOX_WIDTH) + "│")
 
-    # Style section
+    # 款式部分
     lines.append(section_header("STYLE", BOX_WIDTH + 1))
     lines.append(f"│  Name: {style.get('name', '')}".ljust(BOX_WIDTH) + "│")
     light = style.get("light_mode", "")
@@ -719,7 +719,7 @@ def format_ascii_box(design_system: dict) -> str:
         perf_a11y = f"Performance: {style.get('performance', '')} | Accessibility: {style.get('accessibility', '')}"
         lines.append(f"│     {perf_a11y}".ljust(BOX_WIDTH) + "│")
 
-    # Colors section (extended palette with ANSI swatches)
+    # 顏色部分（帶有 ANSI 樣本的擴展調色板）
     lines.append(section_header("COLORS", BOX_WIDTH + 1))
     for label, key, css_var in SEMANTIC_COLOR_ENTRIES:
         hex_val = colors.get(key, "")
@@ -732,7 +732,7 @@ def format_ascii_box(design_system: dict) -> str:
         for line in wrap_text(f"Notes: {colors.get('notes', '')}", "│     ", BOX_WIDTH):
             lines.append(line.ljust(BOX_WIDTH) + "│")
 
-    # Typography section
+    # 版式部分
     lines.append(section_header("TYPOGRAPHY", BOX_WIDTH + 1))
     lines.append(f"│  {typography.get('heading', '')} / {typography.get('body', '')}".ljust(BOX_WIDTH) + "│")
     if typography.get("mood"):
@@ -746,13 +746,13 @@ def format_ascii_box(design_system: dict) -> str:
     if typography.get("css_import"):
         lines.append(f"│     CSS Import: {typography.get('css_import', '')[:70]}...".ljust(BOX_WIDTH) + "│")
 
-    # Key Effects section
+    # 主要效果部分
     if effects:
         lines.append(section_header("KEY EFFECTS", BOX_WIDTH + 1))
         for line in wrap_text(effects, "│     ", BOX_WIDTH):
             lines.append(line.ljust(BOX_WIDTH) + "│")
 
-    # Motion section (GSAP skeleton, only if --motion dial was set)
+    # 運動部分（GSAP骨架，僅當設定了--motion轉盤時）
     if motion_snippet:
         lines.append(section_header("MOTION", BOX_WIDTH + 1))
         lines.append(f"│  {motion_snippet.get('Category', '')} ({motion_snippet.get('Intensity Tier', '')})".ljust(BOX_WIDTH) + "│")
@@ -763,13 +763,13 @@ def format_ascii_box(design_system: dict) -> str:
             for line in wrap_text(f"Framework: {motion_snippet.get('Framework Notes', '')}", "│     ", BOX_WIDTH):
                 lines.append(line.ljust(BOX_WIDTH) + "│")
 
-    # Anti-patterns section
+    # 反模式部分
     if anti_patterns:
         lines.append(section_header("AVOID", BOX_WIDTH + 1))
         for line in wrap_text(anti_patterns, "│     ", BOX_WIDTH):
             lines.append(line.ljust(BOX_WIDTH) + "│")
 
-    # Pre-Delivery Checklist section
+    # 預交付清單部分
     lines.append(section_header("PRE-DELIVERY CHECKLIST", BOX_WIDTH + 1))
     checklist_items = [
         "[ ] No emojis as icons (use SVG: Heroicons/Lucide)",
@@ -804,7 +804,7 @@ def format_markdown(design_system: dict) -> str:
     lines.append(f"## Design System: {project}")
     lines.append("")
 
-    # Design Dials section (only if at least one dial was set)
+    # 設計錶盤部分（僅當至少設定了一個錶盤時）
     if any(dials.get(k) is not None for k in ("variance", "motion", "density")):
         lines.append("### Design Dials")
         if dials.get("variance") is not None:
@@ -815,7 +815,7 @@ def format_markdown(design_system: dict) -> str:
             lines.append(f"- **Density:** {dials['density']}/10 — {dials['density_label']}")
         lines.append("")
 
-    # Pattern section
+    # 圖案部分
     lines.append("### Pattern")
     lines.append(f"- **Name:** {pattern.get('name', '')}")
     if pattern.get('conversion'):
@@ -827,7 +827,7 @@ def format_markdown(design_system: dict) -> str:
     lines.append(f"- **Sections:** {pattern.get('sections', '')}")
     lines.append("")
 
-    # Style section
+    # 款式部分
     lines.append("### Style")
     lines.append(f"- **Name:** {style.get('name', '')}")
     light = style.get("light_mode", "")
@@ -842,7 +842,7 @@ def format_markdown(design_system: dict) -> str:
         lines.append(f"- **Performance:** {style.get('performance', '')} | **Accessibility:** {style.get('accessibility', '')}")
     lines.append("")
 
-    # Colors section (extended palette)
+    # 顏色部分（擴展調色板）
     lines.append("### Colors")
     lines.append("| Role | Hex | CSS Variable |")
     lines.append("|------|-----|--------------|")
@@ -854,7 +854,7 @@ def format_markdown(design_system: dict) -> str:
         lines.append(f"\n*Notes: {colors.get('notes', '')}*")
     lines.append("")
 
-    # Typography section
+    # 版式部分
     lines.append("### Typography")
     lines.append(f"- **Heading:** {typography.get('heading', '')}")
     lines.append(f"- **Body:** {typography.get('body', '')}")
@@ -871,13 +871,13 @@ def format_markdown(design_system: dict) -> str:
         lines.append(f"```")
     lines.append("")
 
-    # Key Effects section
+    # 主要效果部分
     if effects:
         lines.append("### Key Effects")
         lines.append(f"{effects}")
         lines.append("")
 
-    # Motion section (GSAP skeleton, only if --motion dial was set)
+    # 運動部分（GSAP骨架，僅當設定了--motion轉盤時）
     if motion_snippet:
         lines.append("### Motion")
         lines.append(f"**{motion_snippet.get('Category', '')}** ({motion_snippet.get('Intensity Tier', '')}) — Trigger: {motion_snippet.get('Trigger', '')} | Duration: {motion_snippet.get('Duration', '')} | Easing: `{motion_snippet.get('Easing', '')}`")
@@ -894,14 +894,14 @@ def format_markdown(design_system: dict) -> str:
             lines.append(f"- ❌ {motion_dont}")
         lines.append("")
 
-    # Anti-patterns section
+    # 反模式部分
     if anti_patterns:
         lines.append("### Avoid (Anti-patterns)")
         newline_bullet = '\n- '
         lines.append(f"- {anti_patterns.replace(' + ', newline_bullet)}")
         lines.append("")
 
-    # Pre-Delivery Checklist section
+    # 預交付清單部分
     lines.append("### Pre-Delivery Checklist")
     lines.append("- [ ] No emojis as icons (use SVG: Heroicons/Lucide)")
     lines.append("- [ ] cursor-pointer on all clickable elements")
@@ -915,7 +915,7 @@ def format_markdown(design_system: dict) -> str:
     return "\n".join(lines)
 
 
-# ============ MAIN ENTRY POINT ============
+# ============ 主入口點 ============
 def generate_design_system(query: str, project_name: str = None, output_format: str = "ascii",
                            persist: bool = False, page: str = None, output_dir: str = None,
                            variance: int = None, motion: int = None, density: int = None,
@@ -957,7 +957,7 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
     }
 
 
-# ============ PERSISTENCE FUNCTIONS ============
+# ============ 持久化功能 ============
 def safe_slug(name, fallback: str = "default") -> str:
     """Slugify a name into a single safe path segment.
 
@@ -984,8 +984,8 @@ def _write_persisted_file(path: Path, content: str, force: bool) -> None:
             os.replace(temp_name, path)
             temp_name = None
         else:
-            # A same-filesystem hard link atomically publishes only if the
-            # destination is absent. Losing writers get FileExistsError.
+            # 只有當以下情況時，同一檔案系統的硬連結才會以原子方式發布：
+            # 目的地不存在。失敗的寫入者會得到 FileExistsError。
             os.link(temp_name, path)
     finally:
         if temp_name and os.path.exists(temp_name):
@@ -1012,8 +1012,8 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
     """
     base_dir = Path(output_dir) if output_dir else Path.cwd()
 
-    # Use project name for project-specific folder. Coalesce falsy values
-    # (missing key, explicit None, or "") so the .lower() below can't crash.
+    # 使用項目特定資料夾的項目名稱。合併虛假值
+    # （缺少鍵、顯式 None 或“”），因此下面的 .lower() 不會崩潰。
     project_name = design_system.get("project_name") or "default"
     project_slug = safe_slug(project_name)
 
@@ -1024,12 +1024,12 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
 
     created_files = []
 
-    # Create directories
+    # 建立目錄
     design_system_dir.mkdir(parents=True, exist_ok=True)
     pages_dir.mkdir(parents=True, exist_ok=True)
 
-    # Exclusive creation makes the default no-overwrite contract safe when
-    # multiple agents persist the same project concurrently.
+    # 獨佔創建使預設的不可覆蓋合約在以下情況下是安全的：
+    # 多個代理同時保留同一個項目。
     master_content = format_master_md(design_system)
     try:
         _write_persisted_file(master_file, master_content, force)
@@ -1048,7 +1048,7 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
                 ),
             }
 
-    # If page is specified, create page override file with intelligent content
+    # 如果指定了頁面，則建立具有智慧內容的頁面覆蓋文件
     if page:
         page_file = pages_dir / f"{safe_slug(page, 'page')}.md"
         page_content = format_page_override_md(design_system, page, page_query)
@@ -1090,7 +1090,7 @@ def format_master_md(design_system: dict) -> str:
 
     lines = []
 
-    # Logic header
+    # 邏輯頭
     lines.append("# Design System Master File")
     lines.append("")
     lines.append("> **LOGIC:** When building a specific page, first check `design-system/pages/[page-name].md`.")
@@ -1115,11 +1115,11 @@ def format_master_md(design_system: dict) -> str:
     lines.append("---")
     lines.append("")
     
-    # Global Rules section
+    # 全域規則部分
     lines.append("## Global Rules")
     lines.append("")
     
-    # Color Palette
+    # 調色盤
     lines.append("### Color Palette")
     lines.append("")
     lines.append("| Role | Hex | CSS Variable |")
@@ -1133,7 +1133,7 @@ def format_master_md(design_system: dict) -> str:
         lines.append(f"**Color Notes:** {colors.get('notes', '')}")
         lines.append("")
     
-    # Typography
+    # 版式
     lines.append("### Typography")
     lines.append("")
     lines.append(f"- **Heading Font:** {typography.get('heading', 'Inter')}")
@@ -1150,7 +1150,7 @@ def format_master_md(design_system: dict) -> str:
         lines.append("```")
         lines.append("")
     
-    # Spacing Variables (overridden by the VISUAL_DENSITY dial when set)
+    # 間距變數（設定後由 VISUAL_DENSITY 轉盤覆蓋）
     default_spacing = DIAL_TIERS["density"][1][2]["spacing"]  # mid-tier = the historical defaults
     scale = spacing_scale or default_spacing
     spacing_usage = {
@@ -1170,7 +1170,7 @@ def format_master_md(design_system: dict) -> str:
         lines.append(f"| `--space-{token}` | `{px_value}` / `{rem_value}` | {spacing_usage[token]} |")
     lines.append("")
     
-    # Shadow Depths
+    # 陰影深度
     lines.append("### Shadow Depths")
     lines.append("")
     lines.append("| Level | Value | Usage |")
@@ -1181,13 +1181,13 @@ def format_master_md(design_system: dict) -> str:
     lines.append("| `--shadow-xl` | `0 20px 25px rgba(0,0,0,0.15)` | Hero images, featured cards |")
     lines.append("")
     
-    # Component Specs section
+    # 組件規格部分
     lines.append("---")
     lines.append("")
     lines.append("## Component Specs")
     lines.append("")
     
-    # Buttons
+    # 按鈕
     lines.append("### Buttons")
     lines.append("")
     lines.append("```css")
@@ -1221,7 +1221,7 @@ def format_master_md(design_system: dict) -> str:
     lines.append("```")
     lines.append("")
     
-    # Cards
+    # 卡片
     lines.append("### Cards")
     lines.append("")
     lines.append("```css")
@@ -1241,7 +1241,7 @@ def format_master_md(design_system: dict) -> str:
     lines.append("```")
     lines.append("")
     
-    # Inputs
+    # 輸入
     lines.append("### Inputs")
     lines.append("")
     lines.append("```css")
@@ -1261,7 +1261,7 @@ def format_master_md(design_system: dict) -> str:
     lines.append("```")
     lines.append("")
     
-    # Modals
+    # 莫代爾
     lines.append("### Modals")
     lines.append("")
     lines.append("```css")
@@ -1281,7 +1281,7 @@ def format_master_md(design_system: dict) -> str:
     lines.append("```")
     lines.append("")
     
-    # Style section
+    # 款式部分
     lines.append("---")
     lines.append("")
     lines.append("## Style Guidelines")
@@ -1298,7 +1298,7 @@ def format_master_md(design_system: dict) -> str:
         lines.append(f"**Key Effects:** {effects}")
         lines.append("")
     
-    # Layout Pattern
+    # 佈局模式
     lines.append("### Page Pattern")
     lines.append("")
     lines.append(f"**Pattern Name:** {pattern.get('name', '')}")
@@ -1310,7 +1310,7 @@ def format_master_md(design_system: dict) -> str:
     lines.append(f"- **Section Order:** {pattern.get('sections', '')}")
     lines.append("")
 
-    # Motion section (GSAP skeleton, only if --motion dial was set)
+    # 運動部分（GSAP骨架，僅當設定了--motion轉盤時）
     if motion_snippet:
         lines.append("---")
         lines.append("")
@@ -1335,7 +1335,7 @@ def format_master_md(design_system: dict) -> str:
             lines.append(f"- ⚡ {motion_snippet.get('Performance Notes', '')}")
         lines.append("")
 
-    # Anti-Patterns section
+    # 反模式部分
     lines.append("---")
     lines.append("")
     lines.append("## Anti-Patterns (Do NOT Use)")
@@ -1356,7 +1356,7 @@ def format_master_md(design_system: dict) -> str:
     lines.append("- ❌ **Invisible focus states** — Focus states must be visible for a11y")
     lines.append("")
     
-    # Pre-Delivery Checklist
+    # 交貨前檢查清單
     lines.append("---")
     lines.append("")
     lines.append("## Pre-Delivery Checklist")
@@ -1384,7 +1384,7 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     page_title = page_name.replace("-", " ").replace("_", " ").title()
     
-    # Detect page type and generate intelligent overrides
+    # 偵測頁面類型並產生智慧覆蓋
     page_overrides = _generate_intelligent_overrides(page_name, page_query, design_system)
     
     lines = []
@@ -1401,11 +1401,11 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
     lines.append("---")
     lines.append("")
     
-    # Page-specific rules with actual content
+    # 具有實際內容的頁面特定規則
     lines.append("## Page-Specific Rules")
     lines.append("")
     
-    # Layout Overrides
+    # 版面覆蓋
     lines.append("### Layout Overrides")
     lines.append("")
     layout = page_overrides.get("layout", {})
@@ -1416,7 +1416,7 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
         lines.append("- No overrides — use Master layout")
     lines.append("")
     
-    # Spacing Overrides
+    # 間距覆蓋
     lines.append("### Spacing Overrides")
     lines.append("")
     spacing = page_overrides.get("spacing", {})
@@ -1427,7 +1427,7 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
         lines.append("- No overrides — use Master spacing")
     lines.append("")
     
-    # Typography Overrides
+    # 版式覆蓋
     lines.append("### Typography Overrides")
     lines.append("")
     typography = page_overrides.get("typography", {})
@@ -1438,7 +1438,7 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
         lines.append("- No overrides — use Master typography")
     lines.append("")
     
-    # Color Overrides
+    # 顏色覆蓋
     lines.append("### Color Overrides")
     lines.append("")
     colors = page_overrides.get("colors", {})
@@ -1449,7 +1449,7 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
         lines.append("- No overrides — use Master colors")
     lines.append("")
     
-    # Component Overrides
+    # 組件覆蓋
     lines.append("### Component Overrides")
     lines.append("")
     components = page_overrides.get("components", [])
@@ -1460,7 +1460,7 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
         lines.append("- No overrides — use Master component specs")
     lines.append("")
     
-    # Page-Specific Components
+    # 頁面特定元件
     lines.append("---")
     lines.append("")
     lines.append("## Page-Specific Components")
@@ -1473,7 +1473,7 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
         lines.append("- No unique components for this page")
     lines.append("")
     
-    # Recommendations
+    # 建議
     lines.append("---")
     lines.append("")
     lines.append("## Recommendations")
@@ -1500,20 +1500,20 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
     query_lower = (page_query or "").lower()
     combined_context = f"{page_lower} {query_lower}"
     
-    # Search across multiple domains for page-specific guidance
+    # 跨多個網域搜尋特定於頁面的指導
     style_search = search(combined_context, "style", max_results=1)
     ux_search = search(combined_context, "ux", max_results=3)
     landing_search = search(combined_context, "landing", max_results=1)
     
-    # Extract results from search response
+    # 從搜尋回應中提取結果
     style_results = style_search.get("results", [])
     ux_results = ux_search.get("results", [])
     landing_results = landing_search.get("results", [])
     
-    # Detect page type from search results or context
+    # 從搜尋結果或上下文中偵測頁面類型
     page_type = _detect_page_type(combined_context, style_results)
     
-    # Build overrides from search results
+    # 從搜尋結果建立覆蓋
     layout = {}
     spacing = {}
     typography = {}
@@ -1522,7 +1522,7 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
     unique_components = []
     recommendations = []
     
-    # Extract style-based overrides
+    # 提取基於樣式的覆蓋
     if style_results:
         style = style_results[0]
         style_name = style.get("Style Category", "")
@@ -1530,7 +1530,7 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
         best_for = style.get("Best For", "")
         effects = style.get("Effects & Animation", "")
         
-        # Infer layout from style keywords
+        # 從樣式關鍵字推斷版面
         if any(kw in keywords.lower() for kw in ["data", "dense", "dashboard", "grid"]):
             layout["Max Width"] = "1400px or full-width"
             layout["Grid"] = "12-column grid for data flexibility"
@@ -1546,7 +1546,7 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
         if effects:
             recommendations.append(f"Effects: {effects}")
     
-    # Extract UX guidelines as recommendations
+    # 提取UX指南作為建議
     for ux in ux_results:
         category = ux.get("Category", "")
         do_text = ux.get("Do", "")
@@ -1556,7 +1556,7 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
         if dont_text:
             components.append(f"Avoid: {dont_text}")
     
-    # Extract landing pattern info for section structure
+    # 提取部分結構的著陸模式信息
     if landing_results:
         landing = landing_results[0]
         sections = landing.get("Section Order", "")
@@ -1570,7 +1570,7 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
         if color_strategy:
             colors["Strategy"] = color_strategy
     
-    # Add page-type specific defaults if no search results
+    # 如果沒有搜尋結果，則新增特定於頁面類型的預設值
     if not layout:
         layout["Max Width"] = "1200px"
         layout["Layout"] = "Responsive grid"
@@ -1597,7 +1597,7 @@ def _detect_page_type(context: str, style_results: list) -> str:
     """Detect page type from context and search results."""
     context_lower = context.lower()
     
-    # Check for common page type patterns
+    # 檢查常見的頁面類型模式
     page_patterns = [
         (["dashboard", "admin", "analytics", "data", "metrics", "stats", "monitor", "overview"], "Dashboard / Data View"),
         (["checkout", "payment", "cart", "purchase", "order", "billing"], "Checkout / Payment"),
@@ -1615,7 +1615,7 @@ def _detect_page_type(context: str, style_results: list) -> str:
         if any(kw in context_lower for kw in keywords):
             return page_type
     
-    # Fallback: try to infer from style results
+    # 後備：嘗試從樣式結果推斷
     if style_results:
         style_name = style_results[0].get("Style Category", "").lower()
         best_for = style_results[0].get("Best For", "").lower()
@@ -1628,7 +1628,7 @@ def _detect_page_type(context: str, style_results: list) -> str:
     return "General"
 
 
-# ============ CLI SUPPORT ============
+# ============ CLI 支援 ==============
 if __name__ == "__main__":
     import argparse
 

@@ -15,11 +15,11 @@ import base64
 from pathlib import Path
 from datetime import datetime
 
-# Add parent directory for imports
+# 新增導入的父目錄
 sys.path.insert(0, str(Path(__file__).parent))
 from core import search, get_cip_brief
 
-# Deliverable descriptions for presentation
+# 用於演示的可交付描述
 DELIVERABLE_INFO = {
     "business card": {
         "title": "Business Card",
@@ -112,7 +112,7 @@ def get_deliverable_info(filename):
     for key, info in DELIVERABLE_INFO.items():
         if key.replace(" ", "-") in filename_lower or key.replace(" ", "_") in filename_lower:
             return info
-    # Default info
+    # 預設訊息
     return {
         "title": filename.replace("-", " ").replace("_", " ").title(),
         "concept": "Brand identity application",
@@ -129,18 +129,18 @@ def generate_html(brand_name, industry, images_dir, output_path=None, style=None
         print(f"Error: Directory not found: {images_dir}")
         return None
 
-    # Get all PNG images
+    # 取得所有PNG影像
     images = sorted(images_dir.glob("*.png"))
     if not images:
         print(f"Error: No PNG images found in {images_dir}")
         return None
 
-    # Get CIP brief for brand info
+    # 取得 CIP 簡介以瞭解品牌訊息
     brief = get_cip_brief(brand_name, industry, style)
     style_info = brief.get("style", {})
     industry_info = brief.get("industry", {})
 
-    # Build HTML
+    # 構建HTML
     html_parts = [f'''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -339,7 +339,7 @@ def generate_html(brand_name, industry, images_dir, output_path=None, style=None
         </p>
 ''']
 
-    # Add each deliverable
+    # 新增每個可交付成果
     for i, image_path in enumerate(images):
         info = get_deliverable_info(image_path.stem)
         img_base64 = get_image_base64(image_path)
@@ -363,7 +363,7 @@ def generate_html(brand_name, industry, images_dir, output_path=None, style=None
         </div>
 ''')
 
-    # Close HTML
+    # 關閉HTML
     html_parts.append(f'''
     </section>
 
@@ -378,7 +378,7 @@ def generate_html(brand_name, industry, images_dir, output_path=None, style=None
 
     html_content = "".join(html_parts)
 
-    # Save HTML
+    # 保存HTML
     output_path = output_path or images_dir / f"{brand_name.lower().replace(' ', '-')}-cip-presentation.html"
     output_path = Path(output_path)
 
@@ -395,10 +395,10 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Generate HTML from CIP images directory
+  # 從 CIP 影像目錄產生 HTML
   python render-html.py --brand "TopGroup" --industry "consulting" --images ./topgroup-cip
 
-  # Specify output path
+  # 指定輸出路徑
   python render-html.py --brand "TopGroup" --industry "consulting" --images ./cip --output presentation.html
         """
     )

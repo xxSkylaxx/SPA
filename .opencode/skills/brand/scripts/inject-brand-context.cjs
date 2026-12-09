@@ -2,24 +2,24 @@
 /**
  * inject-brand-context.cjs
  *
- * Extracts brand context from markdown brand guidelines
- * and outputs a formatted system prompt addition.
+ * 從 Markdown 品牌指南中擷取品牌背景
+ * 並輸出格式化的系統提示新增。
  *
- * Usage:
- *   node inject-brand-context.cjs [path-to-guidelines]
- *   node inject-brand-context.cjs --json [path-to-guidelines]
+ * 用途：
+ *   node inject-brand-context.cjs [路徑指南]
+ *   node inject-brand-context.cjs --json [路徑指南]
  *
- * Default path: docs/brand-guidelines.md
+ * 預設路徑：docs/brand-guidelines.md
  */
 
 const fs = require("fs");
 const path = require("path");
 
-// Default brand guidelines path
+// 預設品牌指南路徑
 const DEFAULT_GUIDELINES_PATH = "docs/brand-guidelines.md";
 
 /**
- * Extract hex colors from text
+ * 從文字中提取十六進制顏色
  */
 function extractHexColors(text) {
   const hexPattern = /#[0-9A-Fa-f]{6}\b/g;
@@ -27,7 +27,7 @@ function extractHexColors(text) {
 }
 
 /**
- * Extract color data from markdown table
+ * 從 Markdown 表中擷取顏色數據
  */
 function extractColorsFromTable(content) {
   const colors = {
@@ -37,7 +37,7 @@ function extractColorsFromTable(content) {
     semantic: [],
   };
 
-  // Find color tables
+  // 尋找顏色表
   const primaryMatch = content.match(
     /### Primary Colors[\s\S]*?\|[\s\S]*?(?=###|$)/i
   );
@@ -60,7 +60,7 @@ function extractColorsFromTable(content) {
 }
 
 /**
- * Extract typography info
+ * 擷取排版資訊
  */
 function extractTypography(content) {
   const typography = {
@@ -69,12 +69,12 @@ function extractTypography(content) {
     mono: null,
   };
 
-  // Look for font definitions
+  // 尋找字體定義
   const headingMatch = content.match(/--font-heading:\s*['"]([^'"]+)['"]/);
   const bodyMatch = content.match(/--font-body:\s*['"]([^'"]+)['"]/);
   const monoMatch = content.match(/--font-mono:\s*['"]([^'"]+)['"]/);
 
-  // Fallback: look in tables
+  // 後備：查看錶格
   const fontStackMatch = content.match(/### Font Stack[\s\S]*?(?=###|##|$)/i);
   if (fontStackMatch) {
     const stackText = fontStackMatch[0];
@@ -93,7 +93,7 @@ function extractTypography(content) {
 }
 
 /**
- * Extract voice/tone information
+ * 擷取語音/音調訊息
  */
 function extractVoice(content) {
   const voice = {
@@ -102,7 +102,7 @@ function extractVoice(content) {
     personality: "",
   };
 
-  // Extract personality traits from table
+  // 從表中提取人格特徵
   const personalityMatch = content.match(
     /### Brand Personality[\s\S]*?\|[\s\S]*?(?=###|##|$)/i
   );
@@ -118,7 +118,7 @@ function extractVoice(content) {
     }
   }
 
-  // Extract prohibited terms
+  // 提取禁止術語
   const prohibitedMatch = content.match(
     /### Prohibited[\s\S]*?(?=###|##|$)/i
   );
@@ -131,7 +131,7 @@ function extractVoice(content) {
     }
   }
 
-  // Fallback: look for Forbidden Phrases
+  // 後備：尋找禁用短語
   const forbiddenMatch = content.match(
     /### Forbidden Phrases[\s\S]*?(?=###|##|$)/i
   );
@@ -150,7 +150,7 @@ function extractVoice(content) {
 }
 
 /**
- * Extract core attributes
+ * 提取核心屬性
  */
 function extractCoreAttributes(content) {
   const attributes = [];
@@ -179,7 +179,7 @@ function extractCoreAttributes(content) {
 }
 
 /**
- * Extract AI image generation context
+ * 提取AI圖像生成上下文
  */
 function extractImageStyle(content) {
   const imageStyle = {
@@ -190,7 +190,7 @@ function extractImageStyle(content) {
     examplePrompts: [],
   };
 
-  // Extract base prompt template (content between ``` blocks after "Base Prompt Template")
+  // 擷取基本提示範本（「基本提示範本」之後````區塊之間的內容）
   const basePromptMatch = content.match(
     /### Base Prompt Template[\s\S]*?```\n?([\s\S]*?)```/i
   );
@@ -198,7 +198,7 @@ function extractImageStyle(content) {
     imageStyle.basePrompt = basePromptMatch[1].trim().replace(/\n/g, " ");
   }
 
-  // Extract style keywords from table
+  // 從表格中提取樣式關鍵字
   const keywordsMatch = content.match(
     /### Style Keywords[\s\S]*?\|[\s\S]*?(?=###|##|$)/i
   );
@@ -215,7 +215,7 @@ function extractImageStyle(content) {
     }
   }
 
-  // Extract visual mood descriptors (bullet points)
+  // 提取視覺情緒描述符（要點）
   const moodMatch = content.match(
     /### Visual Mood Descriptors[\s\S]*?(?=###|##|$)/i
   );
@@ -226,7 +226,7 @@ function extractImageStyle(content) {
     }
   }
 
-  // Extract visual don'ts from table
+  // 從表格中提取視覺禁忌
   const dontsMatch = content.match(
     /### Visual Don'ts[\s\S]*?\|[\s\S]*?(?=###|##|$)/i
   );
@@ -242,7 +242,7 @@ function extractImageStyle(content) {
     }
   }
 
-  // Extract example prompts (content between ``` blocks after specific headers)
+  // 提取範例提示（特定標題後````區塊之間的內容）
   const exampleMatch = content.match(/### Example Prompts[\s\S]*?(?=##|$)/i);
   if (exampleMatch) {
     const prompts = exampleMatch[0].match(/\*\*([^*]+)\*\*:\s*```\n?([\s\S]*?)```/g);
@@ -263,7 +263,7 @@ function extractImageStyle(content) {
 }
 
 /**
- * Generate system prompt addition
+ * 產生系統提示新增
  */
 function generatePromptAddition(brandContext) {
   const { colors, typography, voice, attributes, imageStyle } = brandContext;
@@ -285,7 +285,7 @@ CONTENT RULES:
 - Prohibited Terms: ${voice.prohibited.join(", ") || "None specified"}
 `;
 
-  // Add image style context if available
+  // 新增圖像樣式上下文（如果可用）
   if (imageStyle && imageStyle.basePrompt) {
     prompt += `
 IMAGE GENERATION:
@@ -305,29 +305,29 @@ Maintain consistent voice, colors, and messaging.
 }
 
 /**
- * Main function
+ * 主要功能
  */
 function main() {
   const args = process.argv.slice(2);
   const jsonOutput = args.includes("--json");
   const guidelinesPath = args.find((a) => !a.startsWith("--")) || DEFAULT_GUIDELINES_PATH;
 
-  // Resolve path
+  // 解析路徑
   const resolvedPath = path.isAbsolute(guidelinesPath)
     ? guidelinesPath
     : path.join(process.cwd(), guidelinesPath);
 
-  // Check if file exists
+  // 檢查文件是否存在
   if (!fs.existsSync(resolvedPath)) {
     console.error(`Error: Brand guidelines not found at ${resolvedPath}`);
     console.error(`Create brand guidelines at ${DEFAULT_GUIDELINES_PATH} or specify a path.`);
     process.exit(1);
   }
 
-  // Read file
+  // 讀取文件
   const content = fs.readFileSync(resolvedPath, "utf-8");
 
-  // Extract brand context
+  // 提取品牌背景
   const brandContext = {
     colors: extractColorsFromTable(content),
     typography: extractTypography(content),
@@ -338,7 +338,7 @@ function main() {
     extractedAt: new Date().toISOString(),
   };
 
-  // Output
+  // 輸出
   if (jsonOutput) {
     console.log(JSON.stringify(brandContext, null, 2));
   } else {

@@ -49,7 +49,7 @@ def generate_design_brief(query, brand_name=None):
     output.append("=" * 60)
     output.append("")
 
-    # Industry recommendations
+    # 業界建議
     if "industry" in results:
         output.append("## INDUSTRY ANALYSIS")
         for r in results["industry"]:
@@ -63,7 +63,7 @@ def generate_design_brief(query, brand_name=None):
             output.append(f"- Avoid: {r.get('Avoid', 'N/A')}")
             output.append("")
 
-    # Style recommendations
+    # 款式推薦
     if "style" in results:
         output.append("## STYLE RECOMMENDATIONS")
         for r in results["style"]:
@@ -75,7 +75,7 @@ def generate_design_brief(query, brand_name=None):
             output.append(f"- Complexity: {r.get('Complexity', 'N/A')}")
             output.append("")
 
-    # Color recommendations
+    # 顏色推薦
     if "color" in results:
         output.append("## COLOR PALETTE OPTIONS")
         for r in results["color"]:

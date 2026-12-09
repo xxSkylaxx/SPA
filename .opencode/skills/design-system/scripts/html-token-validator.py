@@ -18,18 +18,18 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Tuple, Optional
 
-# Project root relative to this script
+# 相對於該腳本的專案根目錄
 PROJECT_ROOT = Path(__file__).parent.parent.parent.parent.parent
 TOKENS_JSON_PATH = PROJECT_ROOT / 'assets' / 'design-tokens.json'
 TOKENS_CSS_PATH = PROJECT_ROOT / 'assets' / 'design-tokens.css'
 
-# Asset directories to validate
+# 要驗證的資產目錄
 ASSET_DIRS = {
     'slides': PROJECT_ROOT / 'assets' / 'designs' / 'slides',
     'infographics': PROJECT_ROOT / 'assets' / 'infographics',
 }
 
-# Patterns that indicate hardcoded values (should use tokens)
+# 指示硬編碼值的模式（應使用標記）
 FORBIDDEN_PATTERNS = [
     (r'#[0-9A-Fa-f]{3,8}\b', 'hex color'),
     (r'rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)', 'rgb color'),
@@ -39,8 +39,8 @@ FORBIDDEN_PATTERNS = [
     (r'font-family:\s*"[^v][^a][^r][^"]*",', 'hardcoded font'),
 ]
 
-# Allowed rgba patterns (brand colors with transparency - CSS limitation)
-# These are derived from brand tokens but need rgba for transparency
+# 允許的 rgba 圖案（具有透明度的品牌顏色 - CSS 限制）
+# 這些源自品牌代幣，但需要 rgba 來提高透明度
 ALLOWED_RGBA_PATTERNS = [
     r'rgba\(\s*59\s*,\s*130\s*,\s*246',    # --color-primary (#3B82F6)
     r'rgba\(\s*245\s*,\s*158\s*,\s*11',    # --color-secondary (#F59E0B)
@@ -52,7 +52,7 @@ ALLOWED_RGBA_PATTERNS = [
     r'rgba\(\s*7\s*,\s*11\s*,\s*20',       # --color-background (#070B14)
 ]
 
-# Allowed exceptions (external images, etc.)
+# 允許的例外（外部圖像等）
 ALLOWED_EXCEPTIONS = [
     'pexels.com', 'unsplash.com', 'youtube.com', 'ytimg.com',
     'googlefonts', 'fonts.googleapis.com', 'fonts.gstatic.com',
@@ -80,7 +80,7 @@ def load_css_variables() -> Dict[str, str]:
     variables = {}
     if TOKENS_CSS_PATH.exists():
         content = TOKENS_CSS_PATH.read_text()
-        # Extract --var-name: value patterns
+        # 提取--var-name：價值模式
         for match in re.finditer(r'(--[\w-]+):\s*([^;]+);', content):
             variables[match.group(1)] = match.group(2).strip()
     return variables
@@ -124,49 +124,49 @@ def validate_html(content: str, file_path: Path, verbose: bool = False) -> Valid
     """
     result = ValidationResult(file_path)
 
-    # 1. Check for design-tokens.css import
+    # 1. 檢查design-tokens.css導入
     if 'design-tokens.css' not in content:
         result.add_error("Missing design-tokens.css import")
 
-    # 2. Check for forbidden patterns in CSS
+    # 2. 檢查CSS中是否有禁止模式
     for pattern, description in FORBIDDEN_PATTERNS:
         for match in re.finditer(pattern, content):
             match_text = match.group()
             match_pos = match.start()
             context = get_context(content, match_pos)
 
-            # Skip if in <script> block (Chart.js allowed)
+            # 如果在 <script> 區塊中則跳過（允許Chart.js）
             if is_inside_block(content, match_pos, '<script', '</script>'):
                 if verbose:
                     result.add_warning(f"Allowed in <script>: {match_text}")
                 continue
 
-            # Skip if in allowed exception context (external URLs)
+            # 如果在允許的異常上下文（外部 URL）中則跳過
             if is_allowed_exception(context):
                 if verbose:
                     result.add_warning(f"Allowed external: {match_text}")
                 continue
 
-            # Skip rgba using brand colors (needed for transparency effects)
+            # 使用品牌顏色跳過 rgba（透明效果所需）
             if description == 'rgba color' and is_allowed_rgba(match_text):
                 if verbose:
                     result.add_warning(f"Allowed brand rgba: {match_text}")
                 continue
 
-            # Skip if part of var() reference (false positive)
+            # 跳過 if var() 引用的一部分（誤報）
             if 'var(' in context and match_text in context:
-                # Check if it's a fallback value in var()
+                # 檢查它是否是 var() 中的後備值
                 var_pattern = rf'var\([^)]*{re.escape(match_text)}[^)]*\)'
                 if re.search(var_pattern, context):
                     continue
 
-            # Error if in <style> or inline style
+            # 如果是 <style> 或內聯樣式，則會出錯
             if is_inside_block(content, match_pos, '<style', '</style>'):
                 result.add_error(f"Hardcoded {description} in <style>: {match_text}")
             elif 'style="' in context:
                 result.add_error(f"Hardcoded {description} in inline style: {match_text}")
 
-    # 3. Check for required var() usage indicators
+    # 3. 檢查所需的 var() 使用指標
     token_patterns = [
         r'var\(--color-',
         r'var\(--primitive-',
@@ -282,7 +282,7 @@ Examples:
 
     args = parser.parse_args()
 
-    # Show colors mode
+    # 顯示顏色模式
     if args.colors:
         variables = load_css_variables()
         print("\nDesign Tokens (from design-tokens.css):")
@@ -295,7 +295,7 @@ Examples:
 
     all_results: Dict[str, List[ValidationResult]] = {}
 
-    # Validate specific files
+    # 驗證特定文件
     if args.files:
         results = []
         for file_path in args.files:
@@ -308,7 +308,7 @@ Examples:
                 results.append(result)
         all_results['specified'] = results
     else:
-        # Validate by type
+        # 按類型驗證
         types_to_check = ASSET_DIRS.keys() if args.type == 'all' else [args.type]
 
         for asset_type in types_to_check:
@@ -316,7 +316,7 @@ Examples:
                 results = validate_directory(ASSET_DIRS[asset_type], args.verbose)
                 all_results[asset_type] = results
 
-    # Print results
+    # 列印結果
     success = print_summary(all_results)
 
     if not success:

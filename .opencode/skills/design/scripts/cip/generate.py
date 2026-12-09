@@ -21,11 +21,11 @@ import sys
 from pathlib import Path
 from datetime import datetime
 
-# Add parent directory for imports
+# 新增導入的父目錄
 sys.path.insert(0, str(Path(__file__).parent))
 from core import search, get_cip_brief
 
-# Model options
+# 型號選擇
 MODELS = {
     "flash": "gemini-2.5-flash-image",      # Nano Banana Flash - fast, default
     "pro": "gemini-3-pro-image-preview"      # Nano Banana Pro - quality, 4K text
@@ -49,9 +49,9 @@ def load_logo_image(logo_path):
 
     try:
         img = Image.open(logo_path)
-        # Convert to RGB if necessary (Gemini works best with RGB)
+        # 如有必要，轉換為 RGB（Gemini 使用 RGB 效果最佳）
         if img.mode in ('RGBA', 'P'):
-            # Create white background for transparent images
+            # 為透明影像創建白色背景
             background = Image.new('RGB', img.size, (255, 255, 255))
             if img.mode == 'RGBA':
                 background.paste(img, mask=img.split()[3])  # Use alpha channel as mask
@@ -65,7 +65,7 @@ def load_logo_image(logo_path):
         print(f"Error loading logo: {e}")
         return None
 
-# Load environment variables
+# 載入環境變數
 def load_env():
     """Load environment variables from .env files"""
     env_paths = [
@@ -98,19 +98,19 @@ def build_cip_prompt(deliverable, brand_name, style=None, industry=None, mockup=
         use_logo_image: If True, prompt is optimized for image editing with logo
     """
 
-    # Get deliverable details
+    # 獲取可交付成果的詳細信息
     deliverable_info = search(deliverable, "deliverable", 1)
     deliverable_data = deliverable_info.get("results", [{}])[0] if deliverable_info.get("results") else {}
 
-    # Get style details
+    # 取得款式詳情
     style_info = search(style or "corporate minimal", "style", 1) if style else {}
     style_data = style_info.get("results", [{}])[0] if style_info.get("results") else {}
 
-    # Get industry details
+    # 獲取行業詳細信息
     industry_info = search(industry or "technology", "industry", 1) if industry else {}
     industry_data = industry_info.get("results", [{}])[0] if industry_info.get("results") else {}
 
-    # Get mockup context
+    # 取得模型上下文
     mockup_context = deliverable_data.get("Mockup Context", "clean professional")
     if mockup:
         mockup_info = search(mockup, "mockup", 1)
@@ -118,7 +118,7 @@ def build_cip_prompt(deliverable, brand_name, style=None, industry=None, mockup=
             mockup_data = mockup_info["results"][0]
             mockup_context = mockup_data.get("Scene Description", mockup_context)
 
-    # Build prompt components
+    # 建構提示元件
     deliverable_name = deliverable_data.get("Deliverable", deliverable)
     description = deliverable_data.get("Description", "")
     dimensions = deliverable_data.get("Dimensions", "")
@@ -132,9 +132,9 @@ def build_cip_prompt(deliverable, brand_name, style=None, industry=None, mockup=
 
     mood = style_data.get("Mood", industry_data.get("Mood", "professional"))
 
-    # Construct the prompt - different for image editing vs pure generation
+    # 建構提示 - 影像編輯與純生成不同
     if use_logo_image:
-        # Image editing prompt: instructs to USE the provided logo image
+        # 圖片編輯提示：指示使用提供的標誌圖片
         prompt_parts = [
             f"Create a professional corporate identity mockup photograph of a {deliverable_name}",
             f"Use the EXACT logo from the provided image - do NOT modify or recreate the logo",
@@ -152,7 +152,7 @@ def build_cip_prompt(deliverable, brand_name, style=None, industry=None, mockup=
             "8K resolution, sharp details"
         ]
     else:
-        # Pure text-to-image prompt
+        # 純文字轉圖像提示
         prompt_parts = [
             f"Professional corporate identity mockup photograph",
             f"showing {deliverable_name} for brand '{brand_name}'",
@@ -219,7 +219,7 @@ def generate_with_nano_banana(prompt_data, output_dir=None, model_key="flash", a
     prompt = prompt_data["prompt"]
     model_name = MODELS.get(model_key, MODELS[DEFAULT_MODEL])
 
-    # Determine mode
+    # 確定模式
     mode = "image-editing" if logo_image else "text-to-image"
 
     print(f"\n🎨 Generating CIP mockup...")
@@ -233,15 +233,15 @@ def generate_with_nano_banana(prompt_data, output_dir=None, model_key="flash", a
         print(f"   Logo: Using provided image ({logo_image.size[0]}x{logo_image.size[1]})")
 
     try:
-        # Build contents: either just prompt or [prompt, image] for image editing
+        # 建構內容：僅提示或[提示，影像]進行影像編輯
         if logo_image:
-            # Image editing mode: pass both prompt and logo image
+            # 圖片編輯模式：同時傳遞提示圖片和標誌圖片
             contents = [prompt, logo_image]
         else:
-            # Text-to-image mode: just the prompt
+            # 文字轉圖像模式：僅提示
             contents = prompt
 
-        # Use generate_content with response_modalities=['IMAGE'] for Nano Banana
+        # 將generate_content與response_modalities=['IMAGE']一起用於Nano Banana
         response = client.models.generate_content(
             model=model_name,
             contents=contents,
@@ -253,11 +253,11 @@ def generate_with_nano_banana(prompt_data, output_dir=None, model_key="flash", a
             )
         )
 
-        # Extract image from response
+        # 從回應中提取圖像
         if response.candidates and response.candidates[0].content.parts:
             for part in response.candidates[0].content.parts:
                 if hasattr(part, 'inline_data') and part.inline_data:
-                    # Save image
+                    # 儲存影像
                     output_dir = output_dir or Path.cwd()
                     output_dir = Path(output_dir)
                     output_dir.mkdir(parents=True, exist_ok=True)
@@ -297,17 +297,17 @@ def generate_cip_set(brand_name, industry, style=None, deliverables=None, output
         aspect_ratio: Output aspect ratio
     """
 
-    # Load logo image if provided
+    # 載入徽標圖像（如果提供）
     logo_image = None
     if logo_path:
         logo_image = load_logo_image(logo_path)
         if not logo_image:
             print("Warning: Could not load logo, falling back to text-to-image mode")
 
-    # Get CIP brief for the brand
+    # 取得該品牌的 CIP 簡介
     brief = get_cip_brief(brand_name, industry, style)
 
-    # Default deliverables if not specified
+    # 如果未指定，則預設可交付成果
     if not deliverables:
         deliverables = ["business card", "letterhead", "office signage", "vehicle", "polo shirt"]
 
@@ -373,19 +373,19 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Generate with brand logo (RECOMMENDED)
+  # 生成帶有品牌標誌（推薦）
   python generate.py --brand "TopGroup" --logo /path/to/logo.png --deliverable "business card"
 
-  # Generate CIP set with logo
+  # 產生帶有標誌的 CIP 集
   python generate.py --brand "TopGroup" --logo /path/to/logo.png --industry "consulting" --set
 
-  # Generate without logo (AI interprets brand)
+  # 生成無標誌（AI解讀品牌）
   python generate.py --brand "TechFlow" --deliverable "business card" --no-logo-prompt
 
-  # Generate with Pro model (higher quality, 4K text)
+  # 使用 Pro 模型生成（更高品質，4K 文字）
   python generate.py --brand "TechFlow" --logo logo.png --deliverable "business card" --model pro
 
-  # Specify output directory and aspect ratio
+  # 指定輸出目錄和寬高比
   python generate.py --brand "MyBrand" --logo logo.png --deliverable "vehicle" --output ./mockups --ratio 16:9
 
 Models:
@@ -415,7 +415,7 @@ Image Editing Mode:
 
     args = parser.parse_args()
 
-    # Check if logo is provided, prompt user if not
+    # 檢查是否提供了徽標，如果沒有則提示用戶
     logo_image = None
     if args.logo:
         logo_image = load_logo_image(args.logo)
@@ -423,7 +423,7 @@ Image Editing Mode:
             print("Error: Could not load logo image")
             sys.exit(1)
     elif not args.prompt_only:
-        # No logo provided - ask user what to do
+        # 未提供徽標 - 詢問用戶該怎麼做
         action = check_logo_required(args.brand, skip_prompt=args.no_logo_prompt)
         if action == 'generate':
             print("\n💡 To generate a logo, use the logo-design skill:")
@@ -433,12 +433,12 @@ Image Editing Mode:
         elif action == 'exit':
             print("\n   Provide logo with: --logo /path/to/your/logo.png")
             sys.exit(0)
-        # else: continue without logo
+        # else: 繼續，不含徽標
 
     use_logo = logo_image is not None
 
     if args.set or args.deliverables:
-        # Generate multiple deliverables
+        # 產生多個可交付成果
         deliverables = args.deliverables.split(",") if args.deliverables else None
 
         if args.prompt_only:
@@ -462,7 +462,7 @@ Image Editing Mode:
             else:
                 print(f"\n✅ Generated {len(results)} CIP mockups")
     else:
-        # Generate single deliverable
+        # 產生單一可交付成果
         deliverable = args.deliverable or "business card"
         prompt_data = build_cip_prompt(deliverable, args.brand, args.style, args.industry, args.mockup, use_logo_image=use_logo)
 

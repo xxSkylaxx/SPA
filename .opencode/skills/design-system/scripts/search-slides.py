@@ -134,7 +134,7 @@ Contextual Search (Premium System):
     parser.add_argument("--json", action="store_true",
                         help="Output as JSON")
 
-    # Contextual search options
+    # 上下文搜尋選項
     parser.add_argument("--context", action="store_true",
                         help="Use contextual search with layout/typography/color recommendations")
     parser.add_argument("--position", type=int, default=1,
@@ -146,7 +146,7 @@ Contextual Search (Premium System):
 
     args = parser.parse_args()
 
-    # Contextual search mode
+    # 上下文搜尋模式
     if args.context:
         result = search_with_context(
             args.query,
@@ -160,7 +160,7 @@ Contextual Search (Premium System):
         else:
             print(format_context(result['context']))
 
-            # Also show base search results
+            # 也顯示基本搜尋結果
             if result.get('base_results'):
                 print("\n\n=== RELATED SEARCH RESULTS ===")
                 for domain, data in result['base_results'].items():

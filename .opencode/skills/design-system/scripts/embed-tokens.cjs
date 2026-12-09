@@ -1,19 +1,19 @@
 #!/usr/bin/env node
 /**
  * embed-tokens.cjs
- * Reads design-tokens.css and outputs embeddable inline CSS.
- * Use when generating standalone HTML files (infographics, slides, etc.)
+ * 讀取 design-tokens.css 並輸出可嵌入內嵌 CSS。
+ * 產生獨立 HTML 檔案（資訊圖表、投影片等）時使用
  *
- * Usage:
- *   node embed-tokens.cjs           # Output full CSS
- *   node embed-tokens.cjs --minimal # Output only commonly used tokens
- *   node embed-tokens.cjs --style   # Wrap in <style> tags
+ * 用途：
+ *   node embed-tokens.cjs # Output full CSS
+ *   node embed-tokens.cjs --minimal # 只輸出常用的token
+ *   node embed-tokens.cjs --style # Wrap in <style> tags
  */
 
 const fs = require('fs');
 const path = require('path');
 
-// Find project root (look for assets/design-tokens.css)
+// 尋找專案根目錄（尋找assets/design-tokens.css）
 function findProjectRoot(startDir) {
   let dir = startDir;
   while (dir !== '/') {
@@ -33,7 +33,7 @@ if (!projectRoot) {
 
 const tokensPath = path.join(projectRoot, 'assets', 'design-tokens.css');
 
-// Minimal tokens commonly used in infographics/slides
+// 資訊圖表/投影片中常用的最小標記
 const MINIMAL_TOKENS = [
   '--primitive-spacing-',
   '--primitive-fontSize-',
@@ -55,7 +55,7 @@ const MINIMAL_TOKENS = [
 ];
 
 function extractTokens(css, minimal = false) {
-  // Extract :root block
+  // 提取：根塊
   const rootMatch = css.match(/:root\s*\{([^}]+)\}/g);
   if (!rootMatch) return '';
 
@@ -71,13 +71,13 @@ function extractTokens(css, minimal = false) {
     );
   }
 
-  // Dedupe
+  // 重複資料刪除
   allVars = [...new Set(allVars)];
 
   return `:root {\n  ${allVars.join('\n  ')}\n}`;
 }
 
-// Parse args
+// 解析參數
 const args = process.argv.slice(2);
 const minimal = args.includes('--minimal');
 const wrapStyle = args.includes('--style');

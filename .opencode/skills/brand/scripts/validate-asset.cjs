@@ -2,21 +2,21 @@
 /**
  * validate-asset.cjs
  *
- * Validates marketing assets against brand guidelines.
- * Checks: file naming, dimensions, file size, metadata.
+ * 根據品牌指南驗證行銷資產。
+ * 檢查：檔案命名、尺寸、檔案大小、元資料。
  *
- * Usage:
- *   node validate-asset.cjs <asset-path>
- *   node validate-asset.cjs <asset-path> --json
- *   node validate-asset.cjs <asset-path> --fix
+ * 用途：
+ *   node validate-asset.cjs <資產路徑>
+ *   node validate-asset.cjs <資產路徑> --json
+ *   node validate-asset.cjs <資產路徑> --fix
  *
- * For color validation of images, use with extract-colors.cjs
+ * 對於影像的顏色驗證，請與 extract-colors.cjs 一起使用
  */
 
 const fs = require("fs");
 const path = require("path");
 
-// Validation rules
+// 驗證規則
 const RULES = {
   naming: {
     pattern: /^[a-z]+_[a-z0-9-]+_[a-z0-9-]+_\d{8}(_[a-z0-9-]+)?\.[a-z]+$/,
@@ -48,7 +48,7 @@ const RULES = {
 };
 
 /**
- * Parse asset filename
+ * 解析資源檔名
  */
 function parseFilename(filename) {
   const parts = filename.replace(/\.[^.]+$/, "").split("_");
@@ -68,28 +68,28 @@ function parseFilename(filename) {
 }
 
 /**
- * Validate filename convention
+ * 驗證文件名約定
  */
 function validateFilename(filename) {
   const issues = [];
   const suggestions = [];
 
-  // Check pattern match
+  // 檢查模式匹配
   if (!RULES.naming.pattern.test(filename)) {
     issues.push("Filename does not match naming convention");
     suggestions.push(`Expected format: ${RULES.naming.description}`);
     suggestions.push(`Examples: ${RULES.naming.examples.join(", ")}`);
   }
 
-  // Parse and check components
+  // 解析並檢查組件
   const parsed = parseFilename(filename);
   if (parsed) {
-    // Check timestamp format
+    // 檢查時間戳格式
     if (!/^\d{8}$/.test(parsed.timestamp)) {
       issues.push("Timestamp should be YYYYMMDD format");
     }
 
-    // Check kebab-case for campaign and description
+    // 檢查 kebab-case 的活動和描述
     if (parsed.campaign && !/^[a-z0-9-]+$/.test(parsed.campaign)) {
       issues.push("Campaign name should be kebab-case");
     }
@@ -98,7 +98,7 @@ function validateFilename(filename) {
       issues.push("Description should be kebab-case");
     }
 
-    // Check valid type
+    // 檢查有效類型
     const validTypes = [
       "banner",
       "logo",
@@ -117,7 +117,7 @@ function validateFilename(filename) {
 }
 
 /**
- * Validate file size
+ * 驗證檔案大小
  */
 function validateFileSize(filepath, extension) {
   const issues = [];
@@ -153,7 +153,7 @@ function validateFileSize(filepath, extension) {
 }
 
 /**
- * Validate file format
+ * 驗證文件格式
  */
 function validateFormat(extension) {
   const issues = [];
@@ -171,7 +171,7 @@ function validateFormat(extension) {
     return { valid: false, issues, info };
   }
 
-  // Determine category
+  // 確定類別
   if (RULES.formats.image.includes(extension)) info.category = "image";
   else if (RULES.formats.vector.includes(extension)) info.category = "vector";
   else if (RULES.formats.video.includes(extension)) info.category = "video";
@@ -182,7 +182,7 @@ function validateFormat(extension) {
 }
 
 /**
- * Check if asset exists in manifest
+ * 檢查清單中是否有資產
  */
 function checkManifest(filepath) {
   const manifestPath = path.join(process.cwd(), ".assets", "manifest.json");
@@ -209,7 +209,7 @@ function checkManifest(filepath) {
 }
 
 /**
- * Generate suggested filename
+ * 產生建議的檔名
  */
 function suggestFilename(original, parsed) {
   if (!parsed) return null;
@@ -224,7 +224,7 @@ function suggestFilename(original, parsed) {
 }
 
 /**
- * Format bytes to human readable
+ * 將位元組格式化為人類可讀的格式
  */
 function formatBytes(bytes) {
   if (bytes === 0) return "0 Bytes";
@@ -235,7 +235,7 @@ function formatBytes(bytes) {
 }
 
 /**
- * Main validation function
+ * 主要驗證功能
  */
 function validateAsset(assetPath) {
   const results = {
@@ -248,7 +248,7 @@ function validateAsset(assetPath) {
     checks: {},
   };
 
-  // Check file exists
+  // 檢查文件是否存在
   if (!fs.existsSync(assetPath)) {
     results.valid = false;
     results.issues.push(`File not found: ${assetPath}`);
@@ -258,7 +258,7 @@ function validateAsset(assetPath) {
   const filename = path.basename(assetPath);
   const extension = path.extname(filename).slice(1).toLowerCase();
 
-  // 1. Validate filename
+  // 1. 驗證檔名
   const filenameResult = validateFilename(filename);
   results.checks.filename = filenameResult;
   if (!filenameResult.valid) {
@@ -266,14 +266,14 @@ function validateAsset(assetPath) {
     results.suggestions.push(...filenameResult.suggestions);
   }
 
-  // 2. Validate format
+  // 2. 驗證格式
   const formatResult = validateFormat(extension);
   results.checks.format = formatResult;
   if (!formatResult.valid) {
     results.issues.push(...formatResult.issues);
   }
 
-  // 3. Validate file size
+  // 3. 驗證檔案大小
   const sizeResult = validateFileSize(assetPath, extension);
   results.checks.fileSize = sizeResult;
   if (!sizeResult.valid) {
@@ -281,7 +281,7 @@ function validateAsset(assetPath) {
   }
   results.warnings.push(...sizeResult.warnings);
 
-  // 4. Check manifest registration
+  // 4. 檢查艙單註冊
   const manifestResult = checkManifest(assetPath);
   results.checks.manifest = manifestResult;
   if (!manifestResult.registered) {
@@ -291,7 +291,7 @@ function validateAsset(assetPath) {
     );
   }
 
-  // 5. Suggest corrected filename if needed
+  // 5. 如果需要，建議更正的檔名
   if (!filenameResult.valid && filenameResult.parsed) {
     const suggested = suggestFilename(filename, filenameResult.parsed);
     if (suggested) {
@@ -299,14 +299,14 @@ function validateAsset(assetPath) {
     }
   }
 
-  // Overall validity
+  // 整體效度
   results.valid = results.issues.length === 0;
 
   return results;
 }
 
 /**
- * Format output for console
+ * 控制臺輸出格式
  */
 function formatOutput(results) {
   const lines = [];
@@ -335,7 +335,7 @@ function formatOutput(results) {
     );
   }
 
-  // File size info
+  // 文件大小資訊
   if (results.checks.fileSize?.size) {
     lines.push(`\nFile Size: ${formatBytes(results.checks.fileSize.size)}`);
   }
@@ -346,7 +346,7 @@ function formatOutput(results) {
 }
 
 /**
- * Main
+ * 主要
  */
 function main() {
   const args = process.argv.slice(2);
@@ -365,22 +365,22 @@ function main() {
     process.exit(1);
   }
 
-  // Resolve path
+  // 解析路徑
   const resolvedPath = path.isAbsolute(assetPath)
     ? assetPath
     : path.join(process.cwd(), assetPath);
 
-  // Validate
+  // 驗證
   const results = validateAsset(resolvedPath);
 
-  // Output
+  // 輸出
   if (jsonOutput) {
     console.log(JSON.stringify(results, null, 2));
   } else {
     console.log(formatOutput(results));
   }
 
-  // Exit with appropriate code
+  // 使用適當的代碼退出
   process.exit(results.valid ? 0 : 1);
 }
 

@@ -11,7 +11,7 @@ import re
 import sys
 from pathlib import Path
 
-# Project root relative to this script
+# 相對於該腳本的專案根目錄
 PROJECT_ROOT = Path(__file__).parent.parent.parent.parent.parent
 TOKENS_PATH = PROJECT_ROOT / 'assets' / 'design-tokens.json'
 BACKGROUNDS_CSV = Path(__file__).parent.parent / 'data' / 'slide-backgrounds.csv'
@@ -22,7 +22,7 @@ def resolve_token_reference(ref: str, tokens: dict) -> str:
     if not ref or not ref.startswith('{') or not ref.endswith('}'):
         return ref  # Already a value, not a reference
 
-    # Parse reference: {primitive.color.ocean-blue.500}
+    # 解析參考：{primitive.color.ocean-blue.500}
     path = ref[1:-1].split('.')  # ['primitive', 'color', 'ocean-blue', '500']
     current = tokens
     for key in path:
@@ -30,7 +30,7 @@ def resolve_token_reference(ref: str, tokens: dict) -> str:
             current = current.get(key)
         else:
             return None  # Invalid path
-    # Return $value if it's a token object
+    # 如果是 token 物件則回傳 $value
     if isinstance(current, dict) and '$value' in current:
         return current['$value']
     return current
@@ -48,7 +48,7 @@ def load_brand_colors():
         colors = tokens.get('primitive', {}).get('color', {})
         semantic = tokens.get('semantic', {}).get('color', {})
 
-        # Try semantic tokens first (preferred) - resolve references
+        # 首先嘗試語意標記（首選）- 解析引用
         if semantic:
             primary_ref = semantic.get('primary', {}).get('$value')
             secondary_ref = semantic.get('secondary', {}).get('$value')
@@ -68,7 +68,7 @@ def load_brand_colors():
                     'background': background or '#0D0D0D',
                 }
 
-        # Fallback: find first color palette with 500 value (primary)
+        # 後備：找到第一個值為 500 的調色板（主要）
         primary_keys = ['ocean-blue', 'coral', 'blue', 'primary']
         secondary_keys = ['golden-amber', 'purple', 'amber', 'secondary']
         accent_keys = ['emerald', 'mint', 'green', 'accent']
@@ -104,7 +104,7 @@ def load_brand_colors():
             'background': background,
         }
     except (FileNotFoundError, KeyError, TypeError):
-        # Fallback defaults
+        # 後備預設值
         return {
             'primary': '#3B82F6',
             'secondary': '#F59E0B',
@@ -138,7 +138,7 @@ def get_overlay_css(style: str, brand_colors: dict) -> str:
     return overlays.get(style, overlays['gradient-dark'])
 
 
-# Curated high-quality images from Pexels (free to use, pre-selected for brand aesthetic)
+# 來自 Pexels 的精選高品質圖像（免費使用，根據品牌美感預先選擇）
 CURATED_IMAGES = {
     'hero': [
         'https://images.pexels.com/photos/3861969/pexels-photo-3861969.jpeg?auto=compress&cs=tinysrgb&w=1920',
@@ -213,7 +213,7 @@ def get_background_image(slide_type: str) -> dict:
         keywords = slide_config.get('search_keywords', slide_config.get('image_category', slide_type))
         overlay_style = slide_config.get('overlay_style', 'gradient-dark')
 
-    # Get curated images
+    # 取得精選影像
     urls = get_curated_images(slide_type)
     if urls:
         return {
@@ -225,7 +225,7 @@ def get_background_image(slide_type: str) -> dict:
             'search_url': get_pexels_search_url(keywords),
         }
 
-    # Fallback: provide search URL for manual selection
+    # Fallback：提供搜尋URL以進行手動選擇
     return {
         'url': None,
         'overlay': get_overlay_css(overlay_style, brand_colors),
@@ -240,7 +240,7 @@ def generate_css_for_background(result: dict, slide_class: str = '.slide-with-bg
     if not result.get('url'):
         search_url = result.get('search_url', '')
         return f"""/* No image scraped. Search manually: {search_url} */
-/* Overlay ready: {result.get('overlay', 'gradient-dark')} */
+/* 疊加就緒：{result.get('overlay', 'gradient-dark')} */
 """
 
     return f"""{slide_class} {{

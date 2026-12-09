@@ -1,5 +1,5 @@
 {
   "projects": {
-    "default": "spa-zhanvax77"
+    "default": "${VITE_FIREBASE_PROJECT_ID}"
   }
 }

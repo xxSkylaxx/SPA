@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-# Add parent directory to path for imports
+# 將父目錄加入路徑以便匯入
 import sys
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -248,7 +248,7 @@ class TestTailwindConfigGenerator:
     def test_validate_config_empty_theme(self):
         """Test validating config with empty theme extensions."""
         generator = TailwindConfigGenerator()
-        # Default has empty theme.extend
+        # 預設的 theme.extend 為空
 
         valid, message = generator.validate_config()
 
@@ -296,7 +296,7 @@ class TestTailwindConfigGenerator:
             output_path=output_path
         )
 
-        # Add various customizations
+        # 加入各種自訂設定
         generator.add_colors({"brand": "#3b82f6", "accent": "#8b5cf6"})
         generator.add_fonts({"sans": ["Inter", "sans-serif"]})
         generator.add_spacing({"navbar": "4rem"})
@@ -308,7 +308,7 @@ class TestTailwindConfigGenerator:
 
         content = output_path.read_text()
 
-        # Verify all customizations are present
+        # 確認所有自訂設定都存在
         assert "brand" in content
         assert "accent" in content
         assert "Inter" in content

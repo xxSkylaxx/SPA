@@ -11,7 +11,7 @@ from pathlib import Path
 from math import log
 from collections import defaultdict
 
-# ============ CONFIGURATION ============
+# ============ 配置==============
 DATA_DIR = Path(__file__).parent.parent / "data"
 MAX_RESULTS = 3
 
@@ -78,8 +78,8 @@ CSV_CONFIG = {
     }
 }
 
-# Output columns whose content (code samples, checklists) must never be
-# hard-truncated for display -- truncating mid-snippet destroys the value.
+# 輸出列的內容（程式碼範例、清單）絕對不能是
+# 硬截斷以供顯示－截斷中間片段會破壞該值。
 UNTRUNCATED_COLS = {
     "Code Example Good", "Code Example Bad", "Code Good", "Code Bad",
     "Implementation Checklist", "Design System Variables", "CSS Import",
@@ -111,7 +111,7 @@ STACK_CONFIG = {
     "uwp":              {"file": "stacks/uwp.csv"},
 }
 
-# Common columns for all stacks
+# 所有堆疊的公共列
 _STACK_COLS = {
     "search_cols": ["Category", "Guideline", "Description", "Do", "Don't",
                     "Code Good", "Code Bad"],
@@ -197,9 +197,9 @@ AVAILABLE_STACKS = list(STACK_CONFIG.keys())
 _INDEX_VERSION = 2
 _SEARCH_CALIBRATION_VERSION = "2026-08-12-v1"
 
-# Search calibration uses evidence coverage first; raw BM25 floors are kept
-# domain-specific because corpora vary greatly in size and document length.
-# Values are intentionally conservative and are measured by the calibration suite.
+# 搜尋校準首先使用證據覆蓋率；保留原始 BM25 樓層
+# 特定領域的，因為語料庫的大小和文件長度差異很大。
+# 值有意保守，並由校準套件測量。
 _DOMAIN_SCORE_FLOORS = {
     "style": 4.3, "landing": 4.0, "product": 6.0, "icons": 5.8,
     "react": 3.3,
@@ -233,18 +233,18 @@ _DOMAIN_QUERY_REWRITES = {
 }
 
 
-# ============ TOKENIZATION ============
-# Common two-letter/three-letter words that add noise without adding search
-# signal. Deliberately short -- domain-relevant short tokens (ui, ux, ai,
-# css, 3d, js, os, md, gsap) must stay searchable, which is why we don't
-# filter purely by length.
+# ============ 代幣化 ============
+# 常見的兩字母/三字母單字會在不增加搜尋的情況下增加噪音
+# 信號。故意簡短－與領域相關的短標記（ui、ux、ai、
+# css、3d、js、os、md、gsap）必須保持可搜索，這就是我們不這樣做的原因
+# 純粹按長度過濾。
 _STOPWORDS = {
     "to", "in", "on", "at", "is", "of", "by", "or", "an", "if", "no", "so",
     "do", "be", "we", "it", "as", "the", "and", "for", "are", "was",
 }
 
-# Query/corpus normalization so common spelling variants match each other.
-# Keep this a plain dict (stdlib only, no fuzzy-matching dependency).
+# 查詢/語料庫規範化，使常見的拼字變體相互匹配。
+# 保持這個簡單的字典（僅限stdlib，沒有模糊匹配依賴）。
 _SYNONYMS = {
     "q&a": "question answer",
     "e-commerce": "ecommerce",
@@ -278,7 +278,7 @@ def _normalize(text):
     return normalized
 
 
-# ============ BM25 IMPLEMENTATION ============
+# ============ BM25 實作 ============
 class BM25:
     """BM25 ranking algorithm for text search"""
 
@@ -347,10 +347,10 @@ class BM25:
         return list(self.idf.keys())
 
 
-# ============ CSV / INDEX CACHE ============
-# Data files are small and reused across multiple domain searches within a
-# single --design-system run; avoid re-reading + re-indexing the same file
-# repeatedly in one process.
+# ============ CSV / 索引快取 ============
+# 資料檔案很小，可以在一個網域內的多個網域搜尋中重複使用
+# 單次--design-system運行；避免重新讀取+重新索引相同文件
+# 在一個過程中反覆進行。
 _csv_cache = {}   # filepath -> (signature, rows)
 _bm25_cache = {}  # (path, fields, scorer version) -> (file signature, index)
 
@@ -402,7 +402,7 @@ def _get_bm25(filepath, search_cols, data, signature=None, cache_variant=""):
     return index
 
 
-# ============ SEARCH FUNCTIONS ============
+# ============ 搜尋功能==============
 def _query_coverage(index, query):
     tokens = set(index.tokenize(query))
     if not tokens:
@@ -531,10 +531,10 @@ def _row_identities(row, fields):
     return identities
 
 
-# Load the product-domain keyword list from products.csv at import time so
-# it stays in sync with the data instead of needing manual updates to a
-# hardcoded list. Falls back to a small built-in seed if the file is
-# missing (e.g. package built without data/).
+# 在匯入時從 products.csv 載入產品網域關鍵字列表，以便
+# 它與資料保持同步，而不需要手動更新
+# 硬編碼列表。如果檔案是，則回落到一個小的內建種子
+# 缺失（例如，沒有 data/ 建置的套件）。
 def _load_product_keywords():
     """Return high-signal product labels/aliases, never every corpus keyword."""
     seed = ["saas", "ecommerce", "fintech", "healthcare", "gaming", "portfolio",
@@ -614,8 +614,8 @@ def _rewrite_query_for_domain(query, domain, index):
     return f"{query} {' '.join(sorted(set(replacement_terms)))}", sorted(set(rewrites))
 
 
-# Domains checked in this fixed order when scores tie, so results are
-# deterministic instead of depending on dict/hash ordering.
+# 當分數平局時，按此固定順序檢查域，因此結果為
+# 確定性而不是依賴 dict/hash 排序。
 _DOMAIN_TIEBREAK_ORDER = [
     "ux", "product", "style", "color", "typography", "google-fonts",
     "chart", "landing", "icons", "gsap", "react", "web",
@@ -640,7 +640,7 @@ def detect_domain(query, return_scores=False):
         total = 0.0
         for kw in keywords:
             if _contains_phrase(query_lower, kw):
-                # weight = 1 point per word in the keyword phrase
+                # 權重 = 關鍵字詞組中每個單字 1 分
                 specificity = max(1, len(kw.split()))
                 total += 2.0 * specificity if domain != "product" else specificity
         scores[domain] = total
