@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { registerViaUi } from './support/session'
 
 type Rgb = [number, number, number]
 
@@ -66,7 +67,7 @@ test.describe('375px 手機', () => {
   test.use({ viewport: { width: 375, height: 812 } })
 
   test('顯示單欄與底部導覽，且沒有水平捲動', async ({ page }) => {
-    await page.goto('/dashboard')
+    await registerViaUi(page)
 
     const cards = page.getByRole('article')
     await expect(cards).toHaveCount(4)
@@ -105,7 +106,7 @@ for (const width of [640, 768]) {
     test.use({ viewport: { width, height: 1024 } })
 
     test('顯示兩欄內容與收合的圖示側欄', async ({ page }) => {
-      await page.goto('/dashboard')
+      await registerViaUi(page)
 
       const cards = page.getByRole('article')
       const first = await cards.nth(0).boundingBox()
@@ -130,7 +131,7 @@ for (const width of [1024, 1440]) {
     test.use({ viewport: { width, height: 900 } })
 
     test('顯示完整側欄與 12 欄格線', async ({ page }) => {
-      await page.goto('/dashboard')
+      await registerViaUi(page)
 
       const sideNav = page.getByRole('navigation', { name: '主要導覽' })
       await expect(sideNav).toBeVisible()
@@ -148,7 +149,7 @@ for (const width of [1024, 1440]) {
 
 test('預設跟隨系統明暗，且可用根元素 class 覆寫', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
-  await page.goto('/dashboard')
+  await registerViaUi(page)
 
   const light = await readThemeColors(page)
 
@@ -186,7 +187,7 @@ test('預設跟隨系統明暗，且可用根元素 class 覆寫', async ({ page
 test('中文字使用 IBM Plex Sans TC，金額使用 IBM Plex Mono 等寬數字', async ({
   page,
 }) => {
-  await page.goto('/dashboard')
+  await registerViaUi(page)
 
   const bodyFont = await page.evaluate(
     () => getComputedStyle(document.body).fontFamily,
@@ -210,7 +211,7 @@ test('中文字使用 IBM Plex Sans TC，金額使用 IBM Plex Mono 等寬數字
 test('鍵盤可依序到達四個導覽項目，焦點外框可見且不被遮住', async ({
   page,
 }) => {
-  await page.goto('/dashboard')
+  await registerViaUi(page)
 
   const links = page
     .getByRole('navigation', { name: '主要導覽' })

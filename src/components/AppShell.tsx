@@ -1,5 +1,7 @@
 import type { ComponentType, ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
+import { useAuth } from '../auth/AuthProvider'
+import Button from './Button'
 import {
   BudgetIcon,
   GoalsIcon,
@@ -65,6 +67,8 @@ function NavLinks({ variant }: { variant: 'side' | 'bottom' }) {
  * 版面與導覽行為由 0002 設計基礎票定義，頁面只負責內容。
  */
 export default function AppShell({ children }: { children: ReactNode }) {
+  const { user, signOut } = useAuth()
+
   return (
     <div className="min-h-dvh bg-bg text-fg sm:grid sm:grid-cols-[72px_minmax(0,1fr)] sm:grid-rows-[auto_1fr] lg:grid-cols-[240px_minmax(0,1fr)]">
       <a
@@ -80,6 +84,17 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <Link to="/dashboard" className="text-lg font-semibold text-fg">
               個人財務
             </Link>
+
+            <div className="ml-auto flex items-center gap-3">
+              {user?.email ? (
+                <span className="hidden max-w-64 truncate text-sm text-fg-muted sm:inline">
+                  {user.email}
+                </span>
+              ) : null}
+              <Button variant="secondary" onClick={() => void signOut()}>
+                登出
+              </Button>
+            </div>
           </div>
         </header>
       </div>

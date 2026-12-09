@@ -41,14 +41,20 @@ export function initializeFirebase(): FirebaseServices {
     return services
   }
 
+  const useEmulators = isFlagEnabled(import.meta.env.VITE_USE_EMULATORS)
+
   /**
    * Firebase 設定一律來自環境變數（.env.local）。
    * 這裡只讀取，不存放任何金鑰或專案設定字面值。
+   * 連上模擬器時改用模擬器專案 id，讓 Auth 與 Firestore 落在同一個示範專案。
    */
   const firebaseConfig = {
     apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
     authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    projectId: useEmulators
+      ? import.meta.env.VITE_FIREBASE_EMULATOR_PROJECT_ID?.trim() ||
+        import.meta.env.VITE_FIREBASE_PROJECT_ID
+      : import.meta.env.VITE_FIREBASE_PROJECT_ID,
     storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
     messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
     appId: import.meta.env.VITE_FIREBASE_APP_ID,
@@ -68,7 +74,7 @@ export function initializeFirebase(): FirebaseServices {
   const auth = getAuth(app)
   const db = getFirestore(app)
 
-  if (isFlagEnabled(import.meta.env.VITE_USE_EMULATORS)) {
+  if (useEmulators) {
     const guard = globalThis as typeof globalThis & {
       __spaEmulatorsConnected?: boolean
     }
