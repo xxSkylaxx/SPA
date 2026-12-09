@@ -1,0 +1,37 @@
+# Node
+node_modules/
+
+# 專案內 portable 執行環境（不進版控）
+nodejs/
+python/
+
+# Python
+__pycache__/
+*.pyc
+
+# 建置產物
+dist/
+dist-ssr/
+
+# 環境設定（含 Firebase 專案設定）
+.env
+.env.local
+.env.*.local
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/
+
+# 編輯器與作業系統
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

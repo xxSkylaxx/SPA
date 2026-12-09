@@ -1,0 +1,28 @@
+import { expect, test } from '@playwright/test'
+
+test('直接開啟儀表板深層連結會載入應用', async ({ page }) => {
+  const response = await page.goto('/dashboard')
+
+  expect(response?.status()).toBe(200)
+  await expect(page.getByRole('heading', { level: 1, name: '儀表板' })).toBeVisible()
+  await expect(page).toHaveURL(/\/dashboard$/)
+})
+
+test('重新整理深層連結仍停在原頁面', async ({ page }) => {
+  await page.goto('/dashboard')
+
+  await page.reload()
+
+  await expect(page.getByRole('heading', { level: 1, name: '儀表板' })).toBeVisible()
+  await expect(page).toHaveURL(/\/dashboard$/)
+})
+
+test('登入頁可直接開啟並能導覽回儀表板', async ({ page }) => {
+  await page.goto('/login')
+
+  await expect(page.getByRole('heading', { level: 1, name: '登入' })).toBeVisible()
+
+  await page.getByRole('link', { name: '儀表板' }).click()
+
+  await expect(page.getByRole('heading', { level: 1, name: '儀表板' })).toBeVisible()
+})
