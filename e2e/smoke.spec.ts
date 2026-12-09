@@ -35,7 +35,7 @@ test('登入頁可直接開啟並能導覽回儀表板', async ({ page }) => {
 
   await expect(page.getByRole('heading', { level: 1, name: '登入' })).toBeVisible()
 
-  await page.getByRole('link', { name: '儀表板' }).click()
+  await page.getByRole('link', { name: '個人財務' }).click()
 
   await expectDashboard(page)
 })

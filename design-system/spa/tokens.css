@@ -11,51 +11,114 @@
  *
  * 主題策略：預設跟隨系統偏好；在 <html> 加上 `.dark` 或 `.light`
  * 可手動覆寫（未來接主題切換器時使用）。
+ *
+ * 依 docs/specs/0002-design-system.md，這裡刻意重複明暗變數區塊，
+ * 不使用 light-dark()，避免舊瀏覽器整組 token 失效。
  */
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ---- 語意 token：以 light-dark() 一次定義明暗兩色 ---- */
+/* ---- 語意 token：明色（預設） ---- */
 :root {
   color-scheme: light dark;
 
-  --ds-bg: light-dark(#f8fafc, #0f172a);
-  --ds-surface: light-dark(#ffffff, #192134);
-  --ds-surface-raised: light-dark(#ffffff, #1e293b);
+  --ds-bg: #f8fafc;
+  --ds-surface: #ffffff;
+  --ds-surface-raised: #ffffff;
 
-  --ds-fg: light-dark(#0f172a, #f1f5f9);
-  --ds-fg-muted: light-dark(#475569, #94a3b8);
-  --ds-fg-subtle: light-dark(#64748b, #7c8aa0);
+  --ds-fg: #0f172a;
+  --ds-fg-muted: #475569;
+  --ds-fg-subtle: #64748b;
 
-  --ds-border: light-dark(#e2e8f0, rgb(255 255 255 / 0.08));
-  --ds-border-strong: light-dark(#cbd5e1, rgb(255 255 255 / 0.16));
+  --ds-border: #e2e8f0;
+  --ds-border-strong: #cbd5e1;
 
-  --ds-primary: light-dark(#1e40af, #60a5fa);
-  --ds-primary-hover: light-dark(#1d4ed8, #93c5fd);
-  --ds-on-primary: light-dark(#ffffff, #0b1220);
+  --ds-primary: #1e40af;
+  --ds-primary-hover: #1d4ed8;
+  --ds-on-primary: #ffffff;
 
-  --ds-income: light-dark(#047857, #34d399);
-  --ds-expense: light-dark(#b91c1c, #f87171);
-  --ds-warning: light-dark(#b45309, #fbbf24);
-  --ds-danger: light-dark(#b91c1c, #f87171);
+  --ds-income: #047857;
+  --ds-expense: #b91c1c;
+  --ds-warning: #b45309;
+  --ds-danger: #b91c1c;
 
-  --ds-focus: light-dark(#1e40af, #93c5fd);
-  --ds-scrim: light-dark(rgb(15 23 42 / 0.48), rgb(15 23 42 / 0.64));
+  --ds-focus: #1e40af;
+  --ds-scrim: rgb(15 23 42 / 0.48);
 
-  /* 暗色以邊框取代陰影，因此陰影顏色在暗色為透明。 */
-  --ds-shadow-color: light-dark(rgb(15 23 42 / 0.06), transparent);
-  --ds-shadow-color-strong: light-dark(rgb(15 23 42 / 0.1), transparent);
+  --ds-shadow-color: rgb(15 23 42 / 0.06);
+  --ds-shadow-color-strong: rgb(15 23 42 / 0.1);
   --ds-shadow-sm: 0 1px 2px var(--ds-shadow-color);
   --ds-shadow-md: 0 1px 2px var(--ds-shadow-color), 0 1px 3px var(--ds-shadow-color-strong);
 }
 
-/* 手動覆寫系統偏好；未指定時由 color-scheme: light dark 跟隨系統。 */
+/* ---- 語意 token：系統偏好暗色（手動 .light 時不套用） ---- */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    color-scheme: dark;
+
+    --ds-bg: #0f172a;
+    --ds-surface: #192134;
+    --ds-surface-raised: #1e293b;
+
+    --ds-fg: #f1f5f9;
+    --ds-fg-muted: #94a3b8;
+    --ds-fg-subtle: #7c8aa0;
+
+    --ds-border: rgb(255 255 255 / 0.08);
+    --ds-border-strong: rgb(255 255 255 / 0.16);
+
+    --ds-primary: #60a5fa;
+    --ds-primary-hover: #93c5fd;
+    --ds-on-primary: #0b1220;
+
+    --ds-income: #34d399;
+    --ds-expense: #f87171;
+    --ds-warning: #fbbf24;
+    --ds-danger: #f87171;
+
+    --ds-focus: #93c5fd;
+    --ds-scrim: rgb(15 23 42 / 0.64);
+
+    /* 暗色以邊框取代陰影，因此陰影顏色為透明。 */
+    --ds-shadow-color: transparent;
+    --ds-shadow-color-strong: transparent;
+  }
+}
+
+/* 手動覆寫：.light 壓過系統深色偏好。 */
 .light {
   color-scheme: light;
 }
 
-.dark {
+/* 手動覆寫：.dark 壓過系統淺色偏好；須排在媒體查詢之後。 */
+:root.dark {
   color-scheme: dark;
+
+  --ds-bg: #0f172a;
+  --ds-surface: #192134;
+  --ds-surface-raised: #1e293b;
+
+  --ds-fg: #f1f5f9;
+  --ds-fg-muted: #94a3b8;
+  --ds-fg-subtle: #7c8aa0;
+
+  --ds-border: rgb(255 255 255 / 0.08);
+  --ds-border-strong: rgb(255 255 255 / 0.16);
+
+  --ds-primary: #60a5fa;
+  --ds-primary-hover: #93c5fd;
+  --ds-on-primary: #0b1220;
+
+  --ds-income: #34d399;
+  --ds-expense: #f87171;
+  --ds-warning: #fbbf24;
+  --ds-danger: #f87171;
+
+  --ds-focus: #93c5fd;
+  --ds-scrim: rgb(15 23 42 / 0.64);
+
+  --ds-shadow-color: transparent;
+  --ds-shadow-color-strong: transparent;
 }
 
 /* ---- 對應到 Tailwind utilities ---- */

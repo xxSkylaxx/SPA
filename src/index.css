@@ -1,2 +1,8 @@
 @import "tailwindcss";
 @import "../design-system/spa/tokens.css";
+
+/* 固定 TopBar 與底部導覽不遮住鍵盤焦點或錨點目標。 */
+html {
+  scroll-padding-top: 4.5rem;
+  scroll-padding-bottom: 5rem;
+}
