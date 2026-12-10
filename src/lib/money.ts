@@ -40,3 +40,26 @@ export function formatAmount(
 
   return `${pickSign(value, tone)}NT$${magnitude}`
 }
+
+/**
+ * 解析使用者輸入的新台幣金額：允許千分位逗號與前後空白，
+ * 只接受大於 0 的整數；無法解析時回傳 null。
+ */
+export function parseAmountInput(input: string): number | null {
+  const trimmed = input.trim()
+
+  // 允許「1280」與千分位「1,280」，但拒絕「1,2,3」這類錯誤分組。
+  const normalized = /^\d+$/.test(trimmed)
+    ? trimmed
+    : /^\d{1,3}(,\d{3})+$/.test(trimmed)
+      ? trimmed.replace(/,/g, '')
+      : null
+
+  if (normalized === null) {
+    return null
+  }
+
+  const amount = Number(normalized)
+
+  return Number.isSafeInteger(amount) && amount > 0 ? amount : null
+}

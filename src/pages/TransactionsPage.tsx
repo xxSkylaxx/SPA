@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthProvider'
+import Amount from '../components/Amount'
 import Button from '../components/Button'
 import FormField from '../components/FormField'
 import PageHeader from '../components/PageHeader'
@@ -9,16 +10,74 @@ import {
   listCategories,
   type Category,
 } from '../lib/categories'
+import {
+  formatMonth,
+  formatTransactionDate,
+  isTransactionDate,
+  monthKey,
+  todayInTaipei,
+} from '../lib/dates'
 import { initializeFirebase } from '../lib/firebase'
+import { parseAmountInput } from '../lib/money'
+import {
+  createTransaction,
+  deleteTransaction,
+  listTransactions,
+  updateTransaction,
+  type Transaction,
+  type TransactionDraft,
+} from '../lib/transactions'
+
+/** 表單狀態：金額保留使用者原始輸入字串，其餘欄位沿用交易草稿。 */
+type TransactionForm = Omit<TransactionDraft, 'amount'> & { amount: string }
+
+/** 逐欄位驗證錯誤，讓錯誤標記只掛在真正有問題的欄位上。 */
+type FieldErrors = Partial<
+  Record<'amount' | 'date' | 'category', string>
+>
+
+function emptyForm(): TransactionForm {
+  return {
+    type: 'expense',
+    amount: '',
+    date: todayInTaipei(),
+    categoryId: '',
+    note: '',
+  }
+}
+
+/** 依交易日期分組，回傳順序沿用查詢結果（日期由新到舊）。 */
+function groupByMonth(transactions: Transaction[]) {
+  const groups = new Map<string, Transaction[]>()
+
+  for (const transaction of transactions) {
+    const key = monthKey(transaction.date)
+    const existing = groups.get(key)
+
+    if (existing) {
+      existing.push(transaction)
+    } else {
+      groups.set(key, [transaction])
+    }
+  }
+
+  return Array.from(groups, ([month, items]) => ({ month, items }))
+}
 
 export default function TransactionsPage() {
   const { user } = useAuth()
   const { db } = initializeFirebase()
   const [categories, setCategories] = useState<Category[]>([])
-  const [name, setName] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [transactions, setTransactions] = useState<Transaction[]>([])
+  const [categoryName, setCategoryName] = useState('')
+  const [categoryError, setCategoryError] = useState<string | null>(null)
+  const [form, setForm] = useState<TransactionForm>(emptyForm)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [categorySubmitting, setCategorySubmitting] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -34,13 +93,17 @@ export default function TransactionsPage() {
       setLoadError(null)
       try {
         await ensureDefaultCategories(db, uid)
-        const items = await listCategories(db, uid)
+        const [categoryItems, transactionItems] = await Promise.all([
+          listCategories(db, uid),
+          listTransactions(db, uid),
+        ])
         if (!cancelled) {
-          setCategories(items)
+          setCategories(categoryItems)
+          setTransactions(transactionItems)
         }
       } catch {
         if (!cancelled) {
-          setLoadError('載入類別失敗，請重新整理後再試。')
+          setLoadError('載入交易資料失敗，請重新整理後再試。')
         }
       } finally {
         if (!cancelled) {
@@ -56,20 +119,144 @@ export default function TransactionsPage() {
     }
   }, [db, user])
 
+  useEffect(() => {
+    if (form.categoryId || categories.length === 0) {
+      return
+    }
+
+    setForm((current) => ({ ...current, categoryId: categories[0].id }))
+  }, [categories, form.categoryId])
+
+  async function refreshTransactions(uid: string) {
+    setTransactions(await listTransactions(db, uid))
+  }
+
+  /** 寫入成功後重新載入清單；重讀失敗不可被誤報成寫入失敗。 */
+  async function reloadAfterWrite(uid: string) {
+    try {
+      await refreshTransactions(uid)
+    } catch {
+      setFormError('變更已儲存，但重新載入清單失敗，請重新整理頁面。')
+    }
+  }
+
+  function resetForm() {
+    setForm(emptyForm())
+    setEditingId(null)
+    setFormError(null)
+    setFieldErrors({})
+  }
+
+  function startEdit(transaction: Transaction) {
+    setEditingId(transaction.id)
+    setForm({
+      type: transaction.type,
+      amount: String(transaction.amount),
+      date: transaction.date,
+      categoryId: transaction.categoryId,
+      note: transaction.note,
+    })
+    setFormError(null)
+    setFieldErrors({})
+    document.getElementById('transaction-amount')?.focus()
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!user) {
       return
     }
 
-    setError(null)
+    setFormError(null)
+
+    const amount = parseAmountInput(form.amount)
+    const errors: FieldErrors = {}
+
+    if (amount === null) {
+      errors.amount = '請輸入大於 0 的整數金額。'
+    }
+
+    if (!isTransactionDate(form.date)) {
+      errors.date = '請選擇有效的交易日期。'
+    }
+
+    if (!form.categoryId) {
+      errors.category = '請選擇交易類別。'
+    }
+
+    setFieldErrors(errors)
+
+    if (amount === null || Object.keys(errors).length > 0) {
+      return
+    }
+
+    const draft = {
+      type: form.type,
+      amount,
+      date: form.date,
+      categoryId: form.categoryId,
+      note: form.note.trim(),
+    }
+
     setSubmitting(true)
 
     try {
-      const result = await createCategory(db, user.uid, name)
+      if (editingId) {
+        await updateTransaction(db, user.uid, editingId, draft)
+        setEditingId(null)
+      } else {
+        await createTransaction(db, user.uid, draft)
+      }
+    } catch {
+      setFormError('儲存交易失敗，請稍後再試。')
+      return
+    } finally {
+      setSubmitting(false)
+    }
+
+    setForm((current) => ({ ...current, amount: '', note: '' }))
+    await reloadAfterWrite(user.uid)
+  }
+
+  async function handleDelete(transaction: Transaction) {
+    if (!user) {
+      return
+    }
+
+    if (!window.confirm('確定要刪除這筆交易嗎？刪除後無法復原。')) {
+      return
+    }
+
+    setFormError(null)
+
+    try {
+      await deleteTransaction(db, user.uid, transaction.id)
+    } catch {
+      setFormError('刪除交易失敗，請稍後再試。')
+      return
+    }
+
+    if (editingId === transaction.id) {
+      resetForm()
+    }
+
+    await reloadAfterWrite(user.uid)
+  }
+
+  async function handleCategorySubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!user) {
+      return
+    }
+
+    setCategoryError(null)
+    setCategorySubmitting(true)
+
+    try {
+      const result = await createCategory(db, user.uid, categoryName)
 
       if (!result.ok) {
-        setError(
+        setCategoryError(
           result.reason === 'duplicate'
             ? '這個類別名稱已存在，請改用其他名稱。'
             : '請輸入類別名稱。',
@@ -77,13 +264,22 @@ export default function TransactionsPage() {
         return
       }
 
-      setName('')
+      setCategoryName('')
       setCategories(await listCategories(db, user.uid))
     } catch {
-      setError('新增類別失敗，請稍後再試。')
+      setCategoryError('新增類別失敗，請稍後再試。')
     } finally {
-      setSubmitting(false)
+      setCategorySubmitting(false)
     }
+  }
+
+  const groups = groupByMonth(transactions)
+
+  function nameOf(categoryId: string): string {
+    return (
+      categories.find((category) => category.id === categoryId)?.name ??
+      '未知類別'
+    )
   }
 
   return (
@@ -91,80 +287,361 @@ export default function TransactionsPage() {
       <PageHeader
         titleId="transactions-title"
         title="交易"
-        description="先管理你的類別，之後交易會使用這份清單。"
+        description="記錄支出與收入，金額一律使用新台幣，日期以台灣時間為準。"
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-lg border border-border bg-surface p-4 lg:p-6">
-          <h2 className="text-lg font-medium text-fg">類別</h2>
-          <p className="mt-1 text-sm text-fg-muted">
-            系統會提供預設類別，你也可以新增自己的類別。
-          </p>
+      {loadError ? (
+        <p role="alert" className="text-sm text-danger">
+          {loadError}
+        </p>
+      ) : null}
 
-          <form className="mt-4 space-y-4" onSubmit={handleSubmit}>
+      <section
+        aria-labelledby="transaction-form-title"
+        className="rounded-lg border border-border bg-surface p-4 lg:p-6"
+      >
+        <h2 id="transaction-form-title" className="text-lg font-medium text-fg">
+          {editingId ? '編輯交易' : '新增交易'}
+        </h2>
+        <p className="mt-1 text-sm text-fg-muted">
+          金額為新台幣整數；日期以台灣時間判讀，不會因時區換日。
+        </p>
+
+        <form className="mt-4 space-y-4" onSubmit={handleSubmit}>
+          <fieldset>
+            <legend className="block text-sm font-medium text-fg">類型</legend>
+            <div className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
+              {(
+                [
+                  ['expense', '支出'],
+                  ['income', '收入'],
+                ] as const
+              ).map(([value, label]) => (
+                <label
+                  key={value}
+                  className="flex min-h-11 items-center gap-2 text-sm text-fg"
+                >
+                  <input
+                    type="radio"
+                    name="transactionType"
+                    value={value}
+                    checked={form.type === value}
+                    onChange={() =>
+                      setForm((current) => ({ ...current, type: value }))
+                    }
+                    className="size-4 accent-primary"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <FormField
+                id="transaction-amount"
+                label="金額（新台幣）"
+                name="amount"
+                inputMode="numeric"
+                autoComplete="off"
+                value={form.amount}
+                onChange={(event) => {
+                  setForm((current) => ({
+                    ...current,
+                    amount: event.target.value,
+                  }))
+                  setFieldErrors((current) => ({
+                    ...current,
+                    amount: undefined,
+                  }))
+                }}
+                invalid={Boolean(fieldErrors.amount)}
+                describedBy={
+                  fieldErrors.amount ? 'transaction-amount-error' : undefined
+                }
+              />
+              {fieldErrors.amount ? (
+                <p
+                  id="transaction-amount-error"
+                  role="alert"
+                  className="mt-1 text-sm text-danger"
+                >
+                  {fieldErrors.amount}
+                </p>
+              ) : null}
+            </div>
+
+            <div>
+              <FormField
+                id="transaction-date"
+                label="日期"
+                name="date"
+                type="date"
+                value={form.date}
+                onChange={(event) => {
+                  setForm((current) => ({
+                    ...current,
+                    date: event.target.value,
+                  }))
+                  setFieldErrors((current) => ({ ...current, date: undefined }))
+                }}
+                invalid={Boolean(fieldErrors.date)}
+                describedBy={
+                  fieldErrors.date ? 'transaction-date-error' : undefined
+                }
+              />
+              {fieldErrors.date ? (
+                <p
+                  id="transaction-date-error"
+                  role="alert"
+                  className="mt-1 text-sm text-danger"
+                >
+                  {fieldErrors.date}
+                </p>
+              ) : null}
+            </div>
+
+            <div>
+              <label
+                htmlFor="transaction-category"
+                className="block text-sm font-medium text-fg"
+              >
+                類別
+              </label>
+              <select
+                id="transaction-category"
+                name="categoryId"
+                value={form.categoryId}
+                aria-invalid={fieldErrors.category ? true : undefined}
+                aria-describedby={
+                  fieldErrors.category ? 'transaction-category-error' : undefined
+                }
+                onChange={(event) => {
+                  setForm((current) => ({
+                    ...current,
+                    categoryId: event.target.value,
+                  }))
+                  setFieldErrors((current) => ({
+                    ...current,
+                    category: undefined,
+                  }))
+                }}
+                className={`mt-1 block w-full rounded-md border bg-surface px-3 py-2 text-base text-fg ${
+                  fieldErrors.category ? 'border-danger' : 'border-border'
+                }`}
+              >
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+              {fieldErrors.category ? (
+                <p
+                  id="transaction-category-error"
+                  role="alert"
+                  className="mt-1 text-sm text-danger"
+                >
+                  {fieldErrors.category}
+                </p>
+              ) : null}
+            </div>
+
             <FormField
-              id="category-name"
-              label="類別名稱"
-              name="categoryName"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              invalid={Boolean(error)}
-              describedBy={error ? 'category-error' : undefined}
+              id="transaction-note"
+              label="備註"
+              name="note"
               autoComplete="off"
+              value={form.note}
+              onChange={(event) =>
+                setForm((current) => ({ ...current, note: event.target.value }))
+              }
             />
-
-            {error ? (
-              <p id="category-error" role="alert" className="text-sm text-danger">
-                {error}
-              </p>
-            ) : null}
-
-            <Button type="submit" disabled={submitting}>
-              {submitting ? '新增中…' : '新增類別'}
-            </Button>
-          </form>
-        </div>
-
-        <div className="rounded-lg border border-border bg-surface p-4 lg:p-6">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-medium text-fg">類別清單</h2>
-            <p className="text-sm text-fg-muted">{categories.length} 個</p>
           </div>
 
-          {loading ? (
-            <p role="status" className="mt-4 text-sm text-fg-muted">
-              載入中…
+          {formError ? (
+            <p id="transaction-error" role="alert" className="text-sm text-danger">
+              {formError}
             </p>
-          ) : loadError ? (
-            <p role="alert" className="mt-4 text-sm text-danger">
-              {loadError}
-            </p>
-          ) : categories.length === 0 ? (
-            <p className="mt-4 text-sm text-fg-muted">目前沒有類別。</p>
-          ) : (
-            <ul
-              aria-label="類別清單"
-              className="mt-4 divide-y divide-border rounded-md border border-border"
-            >
-              {categories.map((category) => (
-                <li
-                  key={category.id}
-                  className="flex min-h-11 items-center justify-between gap-4 px-3 py-2"
-                >
-                  <span className="text-sm text-fg">{category.name}</span>
-                  <span className="text-xs text-fg-subtle">
-                    {category.isDefault ? '預設' : '自訂'}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
+          ) : null}
 
-      <p className="rounded-lg border border-dashed border-border-strong bg-surface p-6 text-sm text-fg-muted">
-        交易明細功能會在後續票券實作，目前先提供類別管理。
-      </p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={submitting}>
+              {submitting
+                ? '儲存中…'
+                : editingId
+                  ? '儲存變更'
+                  : '新增交易'}
+            </Button>
+            {editingId ? (
+              <Button variant="secondary" onClick={resetForm}>
+                取消編輯
+              </Button>
+            ) : null}
+          </div>
+        </form>
+      </section>
+
+      <section
+        aria-labelledby="transaction-list-title"
+        className="rounded-lg border border-border bg-surface p-4 lg:p-6"
+      >
+        <div className="flex items-center justify-between gap-4">
+          <h2 id="transaction-list-title" className="text-lg font-medium text-fg">
+            交易紀錄
+          </h2>
+          <p className="text-sm text-fg-muted">{transactions.length} 筆</p>
+        </div>
+
+        {loading ? (
+          <p role="status" className="mt-4 text-sm text-fg-muted">
+            載入交易…
+          </p>
+        ) : loadError ? null : transactions.length === 0 ? (
+          <div className="mt-4 rounded-md border border-dashed border-border-strong p-6">
+            <p className="text-sm text-fg">還沒有任何交易。</p>
+            <p className="mt-1 text-sm text-fg-muted">
+              新增第一筆支出或收入後，這裡會依日期列出。
+            </p>
+            <Button
+              variant="secondary"
+              className="mt-4"
+              onClick={() =>
+                document.getElementById('transaction-amount')?.focus()
+              }
+            >
+              新增第一筆交易
+            </Button>
+          </div>
+        ) : (
+          <div className="mt-4 space-y-6">
+            {groups.map((group) => (
+              <section
+                key={group.month}
+                aria-labelledby={`month-${group.month}`}
+              >
+                <h3
+                  id={`month-${group.month}`}
+                  className="text-sm font-medium text-fg-muted"
+                >
+                  {formatMonth(group.month)}
+                </h3>
+                <ul
+                  aria-label={`${formatMonth(group.month)}交易`}
+                  className="mt-2 divide-y divide-border rounded-md border border-border"
+                >
+                  {group.items.map((transaction) => (
+                    <li
+                      key={transaction.id}
+                      className="flex flex-wrap items-center justify-between gap-3 px-3 py-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-fg">
+                          {transaction.note || nameOf(transaction.categoryId)}
+                        </p>
+                        <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-fg-muted">
+                          <span className="ds-amount">
+                            {formatTransactionDate(transaction.date)}
+                          </span>
+                          <span>{nameOf(transaction.categoryId)}</span>
+                          <span>
+                            {transaction.type === 'income' ? '收入' : '支出'}
+                          </span>
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Amount
+                          value={transaction.amount}
+                          tone={transaction.type === 'income' ? 'income' : 'expense'}
+                        />
+                        <Button
+                          variant="secondary"
+                          onClick={() => startEdit(transaction)}
+                        >
+                          編輯
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          className="text-danger"
+                          onClick={() => handleDelete(transaction)}
+                        >
+                          刪除
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section
+        aria-labelledby="category-section-title"
+        className="rounded-lg border border-border bg-surface p-4 lg:p-6"
+      >
+        <h2 id="category-section-title" className="text-lg font-medium text-fg">
+          類別
+        </h2>
+        <p className="mt-1 text-sm text-fg-muted">
+          系統會提供預設類別，你也可以新增自己的類別。
+        </p>
+
+        <form className="mt-4 space-y-4" onSubmit={handleCategorySubmit}>
+          <FormField
+            id="category-name"
+            label="類別名稱"
+            name="categoryName"
+            value={categoryName}
+            onChange={(event) => setCategoryName(event.target.value)}
+            invalid={Boolean(categoryError)}
+            describedBy={categoryError ? 'category-error' : undefined}
+            autoComplete="off"
+          />
+
+          {categoryError ? (
+            <p id="category-error" role="alert" className="text-sm text-danger">
+              {categoryError}
+            </p>
+          ) : null}
+
+          <Button type="submit" disabled={categorySubmitting}>
+            {categorySubmitting ? '新增中…' : '新增類別'}
+          </Button>
+        </form>
+
+        <div className="mt-6 flex items-center justify-between gap-4">
+          <h3 className="text-sm font-medium text-fg">類別清單</h3>
+          <p className="text-sm text-fg-muted">{categories.length} 個</p>
+        </div>
+
+        {loading ? (
+          <p role="status" className="mt-2 text-sm text-fg-muted">
+            載入類別…
+          </p>
+        ) : loadError ? null : categories.length === 0 ? (
+          <p className="mt-2 text-sm text-fg-muted">目前沒有類別。</p>
+        ) : (
+          <ul
+            aria-label="類別清單"
+            className="mt-2 divide-y divide-border rounded-md border border-border"
+          >
+            {categories.map((category) => (
+              <li
+                key={category.id}
+                className="flex min-h-11 items-center justify-between gap-4 px-3 py-2"
+              >
+                <span className="text-sm text-fg">{category.name}</span>
+                <span className="text-xs text-fg-subtle">
+                  {category.isDefault ? '預設' : '自訂'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </section>
   )
 }
