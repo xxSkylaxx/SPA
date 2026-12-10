@@ -11,6 +11,13 @@ import {
   type Category,
 } from '../lib/categories'
 import {
+  buildCsvPreview,
+  parseCsv,
+  suggestCsvMapping,
+  type CsvMapping,
+  type CsvPreviewRow,
+} from '../lib/csv'
+import {
   formatMonth,
   formatTransactionDate,
   isTransactionDate,
@@ -21,9 +28,11 @@ import { initializeFirebase } from '../lib/firebase'
 import { parseAmountInput } from '../lib/money'
 import {
   createTransaction,
+  createTransactions,
   deleteTransaction,
   filterTransactions,
   listTransactions,
+  MAX_IMPORT_ROWS,
   updateTransaction,
   type Transaction,
   type TransactionDraft,
@@ -51,6 +60,15 @@ function selectClass(invalid = false): string {
     invalid ? 'border-danger' : 'border-border'
   }`
 }
+
+/** CSV 欄位對應表單的欄位順序與顯示名稱。 */
+const csvFieldLabels: Array<{ key: keyof CsvMapping; label: string }> = [
+  { key: 'date', label: '日期欄位' },
+  { key: 'amount', label: '金額欄位' },
+  { key: 'type', label: '類型欄位' },
+  { key: 'category', label: '類別欄位' },
+  { key: 'note', label: '備註欄位' },
+]
 
 function emptyForm(): TransactionForm {
   return {
@@ -94,6 +112,17 @@ export default function TransactionsPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [filter, setFilter] = useState<TransactionFilter>(emptyFilter)
+  const [csvRows, setCsvRows] = useState<string[][]>([])
+  const [csvMapping, setCsvMapping] = useState<CsvMapping>({
+    date: '',
+    amount: '',
+    type: '',
+    category: '',
+    note: '',
+  })
+  const [csvError, setCsvError] = useState<string | null>(null)
+  const [csvMessage, setCsvMessage] = useState<string | null>(null)
+  const [importing, setImporting] = useState(false)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
 
@@ -290,9 +319,76 @@ export default function TransactionsPage() {
     }
   }
 
+  async function handleCsvFile(event: { target: HTMLInputElement }) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+
+    if (!file) {
+      return
+    }
+
+    setCsvError(null)
+    setCsvMessage(null)
+
+    try {
+      const rows = parseCsv(await file.text())
+
+      if (rows.length < 2) {
+        setCsvRows([])
+        setCsvError('CSV 至少需要一列表頭與一列資料。')
+        return
+      }
+
+      setCsvRows(rows)
+      setCsvMapping(suggestCsvMapping(rows[0]))
+    } catch {
+      setCsvRows([])
+      setCsvError('讀取 CSV 失敗，請確認檔案是 UTF-8 編碼的 CSV。')
+    }
+  }
+
+  function resetCsvImport() {
+    setCsvRows([])
+    setCsvMapping({ date: '', amount: '', type: '', category: '', note: '' })
+    setCsvError(null)
+  }
+
+  async function handleImport(drafts: TransactionDraft[]) {
+    if (!user || drafts.length === 0) {
+      return
+    }
+
+    setImporting(true)
+    setCsvError(null)
+
+    try {
+      await createTransactions(db, user.uid, drafts)
+    } catch {
+      setCsvError('匯入交易失敗，請稍後再試。')
+      return
+    } finally {
+      setImporting(false)
+    }
+
+    resetCsvImport()
+    setCsvMessage(`已匯入 ${drafts.length} 筆交易。`)
+
+    try {
+      await refreshTransactions(user.uid)
+    } catch {
+      setCsvError('交易已匯入，但重新載入清單失敗，請重新整理頁面。')
+    }
+  }
+
   const visibleTransactions = filterTransactions(transactions, categories, filter)
   const groups = groupByMonth(visibleTransactions)
   const filterActive = Object.values(filter).some((value) => value !== '')
+  const csvHeaders = csvRows[0] ?? []
+  const csvPreview: CsvPreviewRow[] =
+    csvRows.length > 0 ? buildCsvPreview(csvRows, csvMapping, categories) : []
+  const csvDrafts = csvPreview.flatMap((row) => (row.draft ? [row.draft] : []))
+  const csvInvalidCount = csvPreview.length - csvDrafts.length
+  const csvOverLimit = csvDrafts.length > MAX_IMPORT_ROWS
 
   function updateFilter(patch: Partial<TransactionFilter>) {
     setFilter((current) => ({ ...current, ...patch }))
@@ -676,6 +772,133 @@ export default function TransactionsPage() {
             ))}
           </div>
         )}
+      </section>
+
+      <section
+        aria-labelledby="csv-section-title"
+        className="rounded-lg border border-border bg-surface p-4 lg:p-6"
+      >
+        <h2 id="csv-section-title" className="text-lg font-medium text-fg">
+          CSV 匯入
+        </h2>
+        <p className="mt-1 text-sm text-fg-muted">
+          上傳 CSV、確認欄位對應後先預覽；只有有效列會在確認後寫入。
+        </p>
+
+        <div className="mt-4">
+          <FormField
+            id="csv-file"
+            label="CSV 檔案"
+            type="file"
+            accept=".csv,text/csv"
+            onChange={(event) => void handleCsvFile(event)}
+          />
+        </div>
+
+        {csvError ? (
+          <p role="alert" className="mt-2 text-sm text-danger">
+            {csvError}
+          </p>
+        ) : null}
+
+        {csvMessage ? (
+          <p role="status" className="mt-2 text-sm text-fg">
+            {csvMessage}
+          </p>
+        ) : null}
+
+        {csvRows.length > 0 ? (
+          <>
+            <h3 className="mt-6 text-sm font-medium text-fg">欄位對應</h3>
+            <div className="mt-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {csvFieldLabels.map(({ key, label }) => (
+                <div key={key}>
+                  <label
+                    htmlFor={`csv-map-${key}`}
+                    className="block text-sm font-medium text-fg"
+                  >
+                    {label}
+                  </label>
+                  <select
+                    id={`csv-map-${key}`}
+                    value={csvMapping[key]}
+                    onChange={(event) =>
+                      setCsvMapping((current) => ({
+                        ...current,
+                        [key]: event.target.value,
+                      }))
+                    }
+                    className={selectClass()}
+                  >
+                    <option value="">未指定</option>
+                    {csvHeaders.map((header, index) => (
+                      <option key={index} value={String(index)}>
+                        {header.trim() || `第 ${index + 1} 欄`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+              <h3 className="text-sm font-medium text-fg">預覽</h3>
+              <p className="text-sm text-fg-muted">
+                將寫入 {csvDrafts.length} 筆，{csvInvalidCount} 列有錯誤。
+              </p>
+            </div>
+
+            {csvOverLimit ? (
+              <p role="alert" className="mt-2 text-sm text-danger">
+                單次最多匯入 {MAX_IMPORT_ROWS} 筆，請拆分檔案後再試。
+              </p>
+            ) : null}
+
+            <ul
+              aria-label="CSV 預覽"
+              className="mt-2 divide-y divide-border rounded-md border border-border"
+            >
+              {csvPreview.map((row) => (
+                <li key={row.rowNumber} className="px-3 py-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="text-fg-muted">
+                      第 {row.rowNumber} 列
+                    </span>
+                    <span className={row.draft ? 'text-fg' : 'text-danger'}>
+                      {row.draft ? '有效' : '錯誤'}
+                    </span>
+                    <span className="min-w-0 break-all text-fg">
+                      {row.values.join(' / ')}
+                    </span>
+                  </div>
+                  {row.errors.length > 0 ? (
+                    <ul className="mt-1 list-disc pl-5 text-xs text-danger">
+                      {row.errors.map((error) => (
+                        <li key={error}>{error}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button
+                onClick={() => void handleImport(csvDrafts)}
+                disabled={importing || csvOverLimit || csvDrafts.length === 0}
+              >
+                {importing ? '匯入中…' : '確認匯入'}
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={resetCsvImport}
+                disabled={importing}
+              >
+                取消匯入
+              </Button>
+            </div>
+          </>
+        ) : null}
       </section>
 
       <section

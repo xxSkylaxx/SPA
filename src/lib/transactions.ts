@@ -8,6 +8,7 @@ import {
   query,
   serverTimestamp,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore'
 import type { Firestore } from 'firebase/firestore'
 import type { Category } from './categories'
@@ -89,6 +90,38 @@ export async function deleteTransaction(
   id: string,
 ): Promise<void> {
   await deleteDoc(doc(transactionsCollection(db, uid), id))
+}
+
+/** Firestore 單一批次寫入上限；匯入超過此數量需拆分檔案。 */
+export const MAX_IMPORT_ROWS = 500
+
+/**
+ * 以單一批次寫入多筆交易，全部成功或全部不寫，避免中途失敗留下半批資料。
+ * 只應傳入已通過預覽驗證的資料。
+ */
+export async function createTransactions(
+  db: Firestore,
+  uid: string,
+  drafts: TransactionDraft[],
+): Promise<void> {
+  if (drafts.length === 0) {
+    return
+  }
+
+  if (drafts.length > MAX_IMPORT_ROWS) {
+    throw new Error(`單次匯入上限為 ${MAX_IMPORT_ROWS} 筆`)
+  }
+
+  const batch = writeBatch(db)
+
+  for (const draft of drafts) {
+    batch.set(doc(transactionsCollection(db, uid)), {
+      ...draft,
+      createdAt: serverTimestamp(),
+    })
+  }
+
+  await batch.commit()
 }
 
 /** 交易查詢條件；空字串代表不限制該條件。 */
