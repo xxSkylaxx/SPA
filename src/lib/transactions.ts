@@ -10,6 +10,7 @@ import {
   updateDoc,
 } from 'firebase/firestore'
 import type { Firestore } from 'firebase/firestore'
+import type { Category } from './categories'
 import type { TransactionDate } from './dates'
 
 /** 交易類型；金額一律為新台幣。 */
@@ -88,4 +89,52 @@ export async function deleteTransaction(
   id: string,
 ): Promise<void> {
   await deleteDoc(doc(transactionsCollection(db, uid), id))
+}
+
+/** 交易查詢條件；空字串代表不限制該條件。 */
+export type TransactionFilter = {
+  from: TransactionDate | ''
+  to: TransactionDate | ''
+  categoryId: string
+  keyword: string
+}
+
+/**
+ * 依日期區間、類別與關鍵字（備註或類別名稱）篩選交易；
+ * 多個條件同時成立才保留。日期是 `YYYY-MM-DD` 字串，可直接比較先後。
+ */
+export function filterTransactions(
+  transactions: Transaction[],
+  categories: Category[],
+  filter: TransactionFilter,
+): Transaction[] {
+  const keyword = filter.keyword.trim().toLocaleLowerCase()
+  const categoryNames = new Map(
+    categories.map((category) => [category.id, category.name]),
+  )
+
+  return transactions.filter((transaction) => {
+    if (filter.from && transaction.date < filter.from) {
+      return false
+    }
+
+    if (filter.to && transaction.date > filter.to) {
+      return false
+    }
+
+    if (filter.categoryId && transaction.categoryId !== filter.categoryId) {
+      return false
+    }
+
+    if (!keyword) {
+      return true
+    }
+
+    const categoryName = categoryNames.get(transaction.categoryId) ?? ''
+
+    return (
+      transaction.note.toLocaleLowerCase().includes(keyword) ||
+      categoryName.toLocaleLowerCase().includes(keyword)
+    )
+  })
 }

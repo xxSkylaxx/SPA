@@ -22,10 +22,12 @@ import { parseAmountInput } from '../lib/money'
 import {
   createTransaction,
   deleteTransaction,
+  filterTransactions,
   listTransactions,
   updateTransaction,
   type Transaction,
   type TransactionDraft,
+  type TransactionFilter,
 } from '../lib/transactions'
 
 /** 表單狀態：金額保留使用者原始輸入字串，其餘欄位沿用交易草稿。 */
@@ -35,6 +37,20 @@ type TransactionForm = Omit<TransactionDraft, 'amount'> & { amount: string }
 type FieldErrors = Partial<
   Record<'amount' | 'date' | 'category', string>
 >
+
+const emptyFilter: TransactionFilter = {
+  from: '',
+  to: '',
+  categoryId: '',
+  keyword: '',
+}
+
+/** 下拉選單與 FormField 共用同一組外觀；錯誤時只換邊框色。 */
+function selectClass(invalid = false): string {
+  return `mt-1 block min-h-11 w-full rounded-md border bg-surface px-3 py-2 text-base text-fg ${
+    invalid ? 'border-danger' : 'border-border'
+  }`
+}
 
 function emptyForm(): TransactionForm {
   return {
@@ -77,6 +93,7 @@ export default function TransactionsPage() {
   const [categorySubmitting, setCategorySubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const [filter, setFilter] = useState<TransactionFilter>(emptyFilter)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
 
@@ -273,7 +290,17 @@ export default function TransactionsPage() {
     }
   }
 
-  const groups = groupByMonth(transactions)
+  const visibleTransactions = filterTransactions(transactions, categories, filter)
+  const groups = groupByMonth(visibleTransactions)
+  const filterActive = Object.values(filter).some((value) => value !== '')
+
+  function updateFilter(patch: Partial<TransactionFilter>) {
+    setFilter((current) => ({ ...current, ...patch }))
+  }
+
+  function clearFilter() {
+    setFilter(emptyFilter)
+  }
 
   function nameOf(categoryId: string): string {
     return (
@@ -427,9 +454,7 @@ export default function TransactionsPage() {
                     category: undefined,
                   }))
                 }}
-                className={`mt-1 block w-full rounded-md border bg-surface px-3 py-2 text-base text-fg ${
-                  fieldErrors.category ? 'border-danger' : 'border-border'
-                }`}
+                className={selectClass(Boolean(fieldErrors.category))}
               >
                 {categories.map((category) => (
                   <option key={category.id} value={category.id}>
@@ -491,7 +516,68 @@ export default function TransactionsPage() {
           <h2 id="transaction-list-title" className="text-lg font-medium text-fg">
             交易紀錄
           </h2>
-          <p className="text-sm text-fg-muted">{transactions.length} 筆</p>
+          <p className="text-sm text-fg-muted">{visibleTransactions.length} 筆</p>
+        </div>
+
+        <div className="mt-4 grid gap-4 rounded-md border border-border bg-surface-raised p-3 sm:grid-cols-2 lg:grid-cols-4">
+          <FormField
+            id="filter-from"
+            label="起始日期"
+            type="date"
+            value={filter.from}
+            onChange={(event) => updateFilter({ from: event.target.value })}
+          />
+
+          <FormField
+            id="filter-to"
+            label="結束日期"
+            type="date"
+            value={filter.to}
+            onChange={(event) => updateFilter({ to: event.target.value })}
+          />
+
+          <div>
+            <label
+              htmlFor="filter-category"
+              className="block text-sm font-medium text-fg"
+            >
+              篩選類別
+            </label>
+            <select
+              id="filter-category"
+              value={filter.categoryId}
+              onChange={(event) =>
+                updateFilter({ categoryId: event.target.value })
+              }
+              className={selectClass()}
+            >
+              <option value="">全部類別</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <FormField
+            id="filter-keyword"
+            label="搜尋備註或類別"
+            type="search"
+            autoComplete="off"
+            value={filter.keyword}
+            onChange={(event) => updateFilter({ keyword: event.target.value })}
+          />
+        </div>
+
+        <div className="mt-2 flex justify-end">
+          <Button
+            variant="secondary"
+            disabled={!filterActive}
+            onClick={clearFilter}
+          >
+            清除篩選
+          </Button>
         </div>
 
         {loading ? (
@@ -512,6 +598,20 @@ export default function TransactionsPage() {
               }
             >
               新增第一筆交易
+            </Button>
+          </div>
+        ) : visibleTransactions.length === 0 ? (
+          <div className="mt-4 rounded-md border border-dashed border-border-strong p-6">
+            <p className="text-sm text-fg">沒有符合條件的交易。</p>
+            <p className="mt-1 text-sm text-fg-muted">
+              試著放寬日期區間、改選其他類別，或清除搜尋關鍵字。
+            </p>
+            <Button
+              variant="secondary"
+              className="mt-4"
+              onClick={clearFilter}
+            >
+              清除所有篩選
             </Button>
           </div>
         ) : (

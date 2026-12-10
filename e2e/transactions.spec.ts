@@ -1,33 +1,11 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import {
   readUserSubcollection,
   signInWithEmulator,
   writeUserSubcollectionDoc,
 } from './support/emulator'
 import { registerViaUi, signOutViaUi } from './support/session'
-
-type TransactionInput = {
-  type: '支出' | '收入'
-  amount: string
-  date: string
-  category: string
-  note: string
-}
-
-/** 透過交易表單新增一筆交易。 */
-async function addTransaction(
-  page: Page,
-  input: TransactionInput,
-): Promise<void> {
-  await page.getByRole('radio', { name: input.type }).check()
-  await page.getByLabel('金額（新台幣）').fill(input.amount)
-  await page.getByLabel('日期', { exact: true }).fill(input.date)
-  await page.getByRole('combobox', { name: '類別', exact: true }).selectOption({
-    label: input.category,
-  })
-  await page.getByLabel('備註').fill(input.note)
-  await page.getByRole('button', { name: '新增交易' }).click()
-}
+import { addTransaction } from './support/transactions'
 
 test('可新增支出與收入，清單以新台幣呈現並在重新載入後保留', async ({
   page,
@@ -111,10 +89,10 @@ test('可編輯與刪除既有交易，清單立即反映結果', async ({ page 
     page.getByRole('heading', { level: 2, name: '編輯交易' }),
   ).toBeVisible()
   await expect(page.getByLabel('金額（新台幣）')).toHaveValue('500')
-  await expect(page.getByLabel('備註')).toHaveValue('早餐')
+  await expect(page.getByLabel('備註', { exact: true })).toHaveValue('早餐')
 
   await page.getByLabel('金額（新台幣）').fill('1500')
-  await page.getByLabel('備註').fill('晚餐')
+  await page.getByLabel('備註', { exact: true }).fill('晚餐')
   await page.getByRole('button', { name: '儲存變更' }).click()
 
   const updatedRow = list.getByRole('listitem').filter({ hasText: '晚餐' })

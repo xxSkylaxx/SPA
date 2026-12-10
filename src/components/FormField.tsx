@@ -20,7 +20,7 @@ export default function FormField({
   ...inputProps
 }: FormFieldProps) {
   const classes = [
-    'mt-1 block w-full rounded-md border bg-surface px-3 py-2 text-base text-fg placeholder:text-fg-subtle',
+    'mt-1 block min-h-11 w-full rounded-md border bg-surface px-3 py-2 text-base text-fg placeholder:text-fg-subtle',
     invalid ? 'border-danger' : 'border-border',
     className ?? '',
   ]
