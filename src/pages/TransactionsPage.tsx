@@ -4,6 +4,7 @@ import Amount from '../components/Amount'
 import Button from '../components/Button'
 import FormField from '../components/FormField'
 import PageHeader from '../components/PageHeader'
+import SelectField from '../components/SelectField'
 import {
   createCategory,
   ensureDefaultCategories,
@@ -52,13 +53,6 @@ const emptyFilter: TransactionFilter = {
   to: '',
   categoryId: '',
   keyword: '',
-}
-
-/** 下拉選單與 FormField 共用同一組外觀；錯誤時只換邊框色。 */
-function selectClass(invalid = false): string {
-  return `mt-1 block min-h-11 w-full rounded-md border bg-surface px-3 py-2 text-base text-fg ${
-    invalid ? 'border-danger' : 'border-border'
-  }`
 }
 
 /** CSV 欄位對應表單的欄位順序與顯示名稱。 */
@@ -526,18 +520,13 @@ export default function TransactionsPage() {
             </div>
 
             <div>
-              <label
-                htmlFor="transaction-category"
-                className="block text-sm font-medium text-fg"
-              >
-                類別
-              </label>
-              <select
+              <SelectField
                 id="transaction-category"
                 name="categoryId"
+                label="類別"
                 value={form.categoryId}
-                aria-invalid={fieldErrors.category ? true : undefined}
-                aria-describedby={
+                invalid={Boolean(fieldErrors.category)}
+                describedBy={
                   fieldErrors.category ? 'transaction-category-error' : undefined
                 }
                 onChange={(event) => {
@@ -550,14 +539,13 @@ export default function TransactionsPage() {
                     category: undefined,
                   }))
                 }}
-                className={selectClass(Boolean(fieldErrors.category))}
               >
                 {categories.map((category) => (
                   <option key={category.id} value={category.id}>
                     {category.name}
                   </option>
                 ))}
-              </select>
+              </SelectField>
               {fieldErrors.category ? (
                 <p
                   id="transaction-category-error"
@@ -632,29 +620,19 @@ export default function TransactionsPage() {
             onChange={(event) => updateFilter({ to: event.target.value })}
           />
 
-          <div>
-            <label
-              htmlFor="filter-category"
-              className="block text-sm font-medium text-fg"
-            >
-              篩選類別
-            </label>
-            <select
-              id="filter-category"
-              value={filter.categoryId}
-              onChange={(event) =>
-                updateFilter({ categoryId: event.target.value })
-              }
-              className={selectClass()}
-            >
-              <option value="">全部類別</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            id="filter-category"
+            label="篩選類別"
+            value={filter.categoryId}
+            onChange={(event) => updateFilter({ categoryId: event.target.value })}
+          >
+            <option value="">全部類別</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </SelectField>
 
           <FormField
             id="filter-keyword"
@@ -812,32 +790,25 @@ export default function TransactionsPage() {
             <h3 className="mt-6 text-sm font-medium text-fg">欄位對應</h3>
             <div className="mt-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
               {csvFieldLabels.map(({ key, label }) => (
-                <div key={key}>
-                  <label
-                    htmlFor={`csv-map-${key}`}
-                    className="block text-sm font-medium text-fg"
-                  >
-                    {label}
-                  </label>
-                  <select
-                    id={`csv-map-${key}`}
-                    value={csvMapping[key]}
-                    onChange={(event) =>
-                      setCsvMapping((current) => ({
-                        ...current,
-                        [key]: event.target.value,
-                      }))
-                    }
-                    className={selectClass()}
-                  >
-                    <option value="">未指定</option>
-                    {csvHeaders.map((header, index) => (
-                      <option key={index} value={String(index)}>
-                        {header.trim() || `第 ${index + 1} 欄`}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <SelectField
+                  key={key}
+                  id={`csv-map-${key}`}
+                  label={label}
+                  value={csvMapping[key]}
+                  onChange={(event) =>
+                    setCsvMapping((current) => ({
+                      ...current,
+                      [key]: event.target.value,
+                    }))
+                  }
+                >
+                  <option value="">未指定</option>
+                  {csvHeaders.map((header, index) => (
+                    <option key={index} value={String(index)}>
+                      {header.trim() || `第 ${index + 1} 欄`}
+                    </option>
+                  ))}
+                </SelectField>
               ))}
             </div>
 

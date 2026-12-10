@@ -48,3 +48,11 @@ export function formatMonth(month: string): string {
 
   return `${year} 年 ${Number(numericMonth)} 月`
 }
+
+/** 以月份鍵值加減月份，例如 `2026-01` 往前一個月是 `2025-12`。 */
+export function shiftMonth(month: string, offset: number): string {
+  const [year, numericMonth] = month.split('-').map(Number)
+  const date = new Date(Date.UTC(year, numericMonth - 1 + offset, 1))
+
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
+}

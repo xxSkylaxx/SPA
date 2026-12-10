@@ -1,6 +1,7 @@
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import AppShell from './components/AppShell'
 import RequireAuth from './components/RequireAuth'
+import BudgetsPage from './pages/BudgetsPage'
 import DashboardPage from './pages/DashboardPage'
 import LoginPage from './pages/LoginPage'
 import PlaceholderPage from './pages/PlaceholderPage'
@@ -23,17 +24,7 @@ export default function App() {
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/transactions" element={<TransactionsPage />} />
-        <Route
-          path="/budgets"
-          element={
-            <PlaceholderPage
-              titleId="budgets-title"
-              title="預算"
-              description="設定當月總額與類別上限，並保留歷史月份。"
-              emptyMessage="預算功能會在後續票券實作，目前還沒有任何資料。"
-            />
-          }
-        />
+        <Route path="/budgets" element={<BudgetsPage />} />
         <Route
           path="/goals"
           element={
