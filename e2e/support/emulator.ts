@@ -122,3 +122,46 @@ export function writeUserDoc(
     }),
   })
 }
+
+/** 讀取使用者子集合文件（例如 categories）。無權限或不存在時回傳 null。 */
+export async function readUserSubcollection(
+  token: string | null,
+  uid: string,
+  collection: string,
+): Promise<Array<Record<string, unknown>> | null> {
+  const response = await fetch(`${userDocUrl(uid)}/${collection}`, {
+    headers: token ? { authorization: `Bearer ${token}` } : {},
+  })
+
+  if (response.status === 403 || response.status === 401) {
+    return null
+  }
+
+  if (!response.ok) {
+    throw new Error(`讀取子集合失敗：${response.status} ${await response.text()}`)
+  }
+
+  const data = (await response.json()) as {
+    documents?: Array<Record<string, unknown>>
+  }
+
+  return data.documents ?? []
+}
+
+/** 以指定 token 嘗試寫入使用者子集合中的文件，回傳 HTTP 狀態供權限斷言使用。 */
+export function writeUserSubcollectionDoc(
+  token: string | null,
+  uid: string,
+  collection: string,
+  docId: string,
+  fields: Record<string, unknown>,
+): Promise<Response> {
+  return fetch(`${userDocUrl(uid)}/${collection}/${docId}`, {
+    method: 'PATCH',
+    headers: {
+      'content-type': 'application/json',
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ fields }),
+  })
+}

@@ -4,6 +4,7 @@ import RequireAuth from './components/RequireAuth'
 import DashboardPage from './pages/DashboardPage'
 import LoginPage from './pages/LoginPage'
 import PlaceholderPage from './pages/PlaceholderPage'
+import TransactionsPage from './pages/TransactionsPage'
 
 export default function App() {
   return (
@@ -21,17 +22,7 @@ export default function App() {
       >
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<DashboardPage />} />
-        <Route
-          path="/transactions"
-          element={
-            <PlaceholderPage
-              titleId="transactions-title"
-              title="交易"
-              description="依日期與類別檢視、搜尋與管理自己的交易。"
-              emptyMessage="交易功能會在後續票券實作，目前還沒有任何資料。"
-            />
-          }
-        />
+        <Route path="/transactions" element={<TransactionsPage />} />
         <Route
           path="/budgets"
           element={

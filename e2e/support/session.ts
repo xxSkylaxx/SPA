@@ -14,10 +14,20 @@ export function uniqueEmail(prefix = 'e2e'): string {
 }
 
 export async function expectDashboard(page: Page): Promise<void> {
+  // 首次註冊要等 Firestore 完成連線與寫入使用者文件，給比預設值更寬裕的時間。
   await expect(
     page.getByRole('heading', { level: 1, name: '儀表板' }),
-  ).toBeVisible()
+  ).toBeVisible({ timeout: 15_000 })
   await expect(page).toHaveURL(/\/dashboard$/)
+}
+
+/**
+ * 開啟登入頁並清掉先前的導向來源。
+ * 直接 goto('/login') 會保留 history state，登入後又回到登出前的頁面；
+ * 先到 /dashboard 讓未登入狀態重新導向，登入後就會回到儀表板。
+ */
+async function openFreshLogin(page: Page): Promise<void> {
+  await page.goto('/dashboard')
 }
 
 /** 以介面註冊新帳號，成功後停在儀表板。 */
@@ -28,7 +38,7 @@ export async function registerViaUi(
     password: defaultPassword,
   },
 ): Promise<TestCredentials> {
-  await page.goto('/login')
+  await openFreshLogin(page)
   await page.getByRole('button', { name: '註冊新帳號' }).click()
   await page.getByLabel('電子郵件').fill(credentials.email)
   await page.getByLabel('密碼').fill(credentials.password)
@@ -47,6 +57,17 @@ export async function submitSignIn(
   await page.getByLabel('電子郵件').fill(credentials.email)
   await page.getByLabel('密碼').fill(credentials.password)
   await page.getByRole('button', { name: '登入', exact: true }).click()
+}
+
+/** 開啟登入頁並登入，成功後停在儀表板。 */
+export async function signInViaUi(
+  page: Page,
+  credentials: TestCredentials,
+): Promise<void> {
+  await openFreshLogin(page)
+  await submitSignIn(page, credentials)
+
+  await expectDashboard(page)
 }
 
 /** 從應用外殼登出，成功後停在登入頁。 */
